@@ -512,3 +512,7 @@ Le mainteneur confirme la réussite de ses essais HACS sur la bêta publiée (`4
 - **Contrôles nouveaux :** 13 tests ciblés et ordre des versions avec AwesomeVersion. Sur Core 2026.11.3 isolé, la ressource bêta est actualisée en `?v=0.1.19` : même identifiant, un seul module après deux démarrages et dashboard inchangé. Le module est servi en HTTP 200 (SHA‑256 `63078fd32853234629d6575f7b97e14f0fcdfdfc0b681a3fa6fb731fe62a3e93`).
 - **Distribution :** 18 fichiers, hassfest local (1 intégration, 0 invalide), syntaxe Python et JS, JSON et cohérence du YAML documentaire. Seuls le manifeste, la clé de cache et le bandeau JS changent dans les fichiers distribués par rapport à la bêta.
 - **Publication :** validation sur la branche de release, puis sur `main`. Le workflow [Publish stable release](https://github.com/Moosketair/home-assistant-tracearr/actions/workflows/publish-release.yml) valide le même SHA avant de créer le tag et la release. Les avertissements connus sur les dimensions et le doublon des icônes et la transition des actions Node 20 ne bloquent pas la publication ; ils restent hors périmètre.
+
+## 6E.4 — refonte de l’éditeur Lovelace
+
+[Banc Chromium, commandes et captures](../recette/preuves/6e.4/README.md). La recette monte le vrai module, sans instance Home Assistant ; elle ne remplace pas la recette intégrée 6E.5. Ne pas exécuter ce banc sur un tableau de bord de production.

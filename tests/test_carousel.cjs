@@ -50,6 +50,11 @@ let wallTime;
 const source = readFileSync(join(__dirname, '..', 'custom_components', 'tracearr_ha', 'frontend', 'tracearr-card.js'), 'utf8');
 vm.runInNewContext(source, env);
 const Card = classes.get('tracearr-streams-card');
+const editorPage = (editor,page,options={}) => {
+  Object.assign(editor,{_page:page},options);
+  editor.render();
+  return editor.shadowRoot.innerHTML;
+};
 assert.ok(Card, 'Lovelace custom element registered');
 const music = require('./fixtures/music_streams.json');
 
@@ -99,7 +104,7 @@ test('6C.5 editor renders the five settings, safely normalizes and round-trips a
     editor.setConfig({type,show_year:false,filter_media_types:['track','bad','track'],
       music_field_order:'year,nope,artist,year',music_field_visibility:{year:false,disc_number:true,album:'false'},
       music_badge_order:'container,channels,container,unknown',music_badge_visibility:{container:true,channels:false,nope:true}});
-    const html = editor.shadowRoot.innerHTML;
+    const html = editor.shadowRoot.innerHTML + editorPage(editor,"metadata",{_metadata:"track"}) + editorPage(editor,"details",{_details:"music"});
     assert.match(html,/data-media-type="track" checked/);
     assert.doesNotMatch(html,/data-media-type="movie" checked/);
     assert.match(html,/data-music-field="disc_number" checked/);
@@ -112,7 +117,9 @@ test('6C.5 editor renders the five settings, safely normalizes and round-trips a
     assert.equal(JSON.stringify(editor._config.music_badge_visibility),'{"channels":false,"container":true}');
     const restored = new Editor();
     restored.setConfig(JSON.parse(JSON.stringify(editor._config)));
-    assert.equal(restored.shadowRoot.innerHTML,html);
+    assert.equal(restored.shadowRoot.innerHTML + editorPage(restored,"metadata",{_metadata:"track"}) +
+      editorPage(restored,"details",{_details:"music"}),html);
+    restored._page="home";
     restored.setConfig({type,filter_media_types:[]});
     assert.equal((restored.shadowRoot.innerHTML.match(/data-media-type="[^"]+" checked/g)||[]).length,0);
     restored.setConfig({type});
@@ -406,6 +413,65 @@ const techFixture = {
   stream_video_details:{width:1920,height:1080},
 };
 
+test('6E.4 initializes only graphical creation, and an unrelated edit preserves the raw YAML', () => {
+  for (const tag of ['tracearr-streams-card','tracearr-stream-card']) {
+    const Editor=classes.get('tracearr-card-editor'), editor=new Editor(), card=new (classes.get(tag))();
+    const historical=Object.freeze({type:`custom:${tag}`,compact:true,show_paused:false,filter_media_types:Object.freeze([]),
+      grid_options:{columns:6},visibility:[{condition:'screen'}],aliases:{alice:'Alice'},external:{retained:true},
+      technical_badge_style:"premium",music_badge_order:"container,audio_format"});
+    editor.setConfig(historical);
+    let emitted=0;
+    editor._emit=()=>{emitted++;};
+    editorPage(editor,"styles");
+    editor.hass={language:"en"};
+    assert.equal(emitted,0);
+    assert.doesNotMatch(editor.shadowRoot.innerHTML,/name="transcode"[^>]+checked/);
+    editor._edit({font_size:17});
+    assert.deepEqual({...editor._raw},{...historical,font_size:17});
+    assert.equal(emitted,1);
+    card.setConfig(historical);
+    assert.equal(card._config.technical_transcode_mode,undefined);
+    assert.equal(card._config.badge_harmonization,undefined);
+    const initial=card.constructor.getStubConfig();
+    assert.equal(initial.badge_harmonization,true);
+    assert.equal(initial.badge_styles.common,"premium");
+    assert.equal(initial.technical_transcode_mode,"source_to_destination");
+    assert.equal(initial.show_transcode_icons,true);
+  }
+});
+
+test('6E.4 conversion lightning needs an opted-in, explicit comparison and a confirmed changed track', () => {
+  const config={badge_harmonization:true,technical_transcode_mode:'source_to_destination'};
+  const count=html=>(html.match(/class="tech-conversion"/g)||[]).length;
+  assert.ok(count(technicalPanel(config,techFixture))>=1);
+  const remux={...techFixture,is_transcode:false,video_decision:'copy',audio_decision:'directplay'};
+  assert.equal(count(technicalPanel(config,remux)),0);
+  assert.match(technicalPanel(config,remux),/data-tech="container"[^>]*.*aria-hidden="true">→/);
+  assert.equal(count(technicalPanel({...config,technical_transcode_mode:'destination'},techFixture)),0);
+  assert.equal(count(technicalPanel({technical_badge_style:'premium',technical_transcode_mode:'source_to_destination'},techFixture)),0);
+  const unknown={...techFixture,stream_video_details:null,stream_video_codec:null,stream_video_codec_display:null};
+  assert.equal(count(technicalPanel(config,unknown)),0);
+  const identical={...techFixture,stream_video_details:{width:3840,height:2160},stream_video_codec:'HEVC',stream_video_codec_display:'HEVC'};
+  assert.equal(count(technicalPanel(config,identical)),0);
+  assert.equal(count(technicalPanel(config,{...techFixture,video_decision:null})),0);
+  assert.equal(count(technicalPanel(config,{...remux,transcode_info:{...remux.transcode_info,containerDecision:'transcode'}})),0);
+  assert.equal(count(technicalPanel(config,{...remux,is_transcode:true,transcode_info:{...remux.transcode_info,containerDecision:'transcode'}})),1);
+});
+
+test('6E.4 music stream bitrate shares visibility and retains the historical last slot when omitted', () => {
+  const card=new Card();
+  const stream={...music.jellyfin,bitrate:1200};
+  const fields=()=>Array.from(card._streamCard({},stream).matchAll(/data-tech="([^"]+)"/g),m=>m[1]);
+  card.setConfig({show_bitrate:true,music_badge_order:"channels,container"});
+  assert.equal(fields().at(-1),"bitrate");
+  assert.doesNotMatch(card._config.music_badge_order,/(?:^|,)bitrate(?:,|$)/);
+  card.setConfig({show_bitrate:true,music_badge_order:"bitrate,channels,bitrate",technical_badge_layout:"separate"});
+  assert.equal(fields()[0],"bitrate");
+  assert.equal(fields().filter(x=>x==="bitrate").length,1);
+  card.setConfig({show_bitrate:false,music_badge_order:"bitrate,channels"});
+  assert.ok(!fields().includes("bitrate"));
+});
+
 // Projection of formatActiveStream (raw codecs + public display fields and
 // nested track details), with fictitious identity and track measurements.
 const atmosphere = {
@@ -669,7 +735,7 @@ test('6B preview and both cards use identical badge markup from the saved config
       stream_audio_details:{channels:2},stream_audio_codec:'aac',stream_audio_codec_display:'AAC'};
     assert.equal(technicalPanel(editor._config,example,type),preview);
   }
-  assert.match(editor.shadowRoot.innerHTML,/data-section="technical"/);
+  assert.match(editorPage(editor,"styles"),/data-section="styles"/);
   assert.match(editor.shadowRoot.innerHTML,/data-subdetail="technical-colors"/);
   assert.deepEqual(editor._config.grid_options,{columns:4});
   editor.hass = {language:'en'};
@@ -681,9 +747,9 @@ test('6B preview and both cards use identical badge markup from the saved config
   editor.setConfig({...config,technical_transcode_mode:'destination'});
   assert.doesNotMatch(editor._technicalPreview(),/data-tech="(?:hdr|audio_codec)"|>ATMOS<\/strong>/);
   assert.deepEqual(badges(editor._technicalPreview()).audio_format,['AAC']);
-  assert.match(editor.shadowRoot.innerHTML,/Audio format shows the specific format/);
+  assert.match(editorPage(editor,"details"),/Audio format shows the specific format/);
   editor.setConfig({...config,technical_badge_style:'classic'});
-  assert.doesNotMatch(editor.shadowRoot.innerHTML,/data-field="technical_badge_colors"/);
+  assert.doesNotMatch(editorPage(editor,"styles"),/data-field="technical_badge_colors"/);
   assert.equal(editor._config.technical_badge_custom_colors['1080p'],'#aabbcc');
 });
 
@@ -1065,25 +1131,22 @@ test('native ha-card surface, nested stream panel and centered poster survive wr
   assert.match(card.shadowRoot.innerHTML,/flat-streams/);
 });
 
-test('editor keeps layout in general display and renders header counters as simple checkboxes', () => {
+test('editor keeps layout on the home page and renders header counters as simple checkboxes', () => {
   const Editor=classes.get('tracearr-card-editor');
   const editor=new Editor();
   editor.setConfig({type:'custom:tracearr-streams-card'});
   const html=editor.shadowRoot.innerHTML;
-  for (const title of ['Affichage général','Choix des lectures et filtres','Navigation et carrousel','En-tête et badges','Titres, saisons et années',
-    "Bandeau d'informations du flux",'Débit local / distant','Réglages avancés par carte'])
-    assert.ok(html.includes(title.replaceAll("'",'&#39;')),title);
-  assert.doesNotMatch(html,/data-section="layout"/);
-  assert.match(html,/data-subdetail="metric-streams"/);
-  assert.match(html,/data-section="global"[\s\S]*data-field="mode"[\s\S]*data-section="source"/);
+  for (const title of ['Lectures et filtres','Apparence','En-tête','Lecteur et progression','Titres et métadonnées',
+    'Détails du flux','Styles des badges','Réseau']) assert.ok(html.includes(title),title);
+  assert.match(html,/data-section="home"[\s\S]*data-field="mode"[\s\S]*data-page="carousel" aria-disabled="true"/);
+  const header=editorPage(editor,"header");
+  assert.match(header,/data-badge-detail="streams"/);
   for (const field of ['streams','bandwidth','direct','paused','video','audio','both','transcodes_total','server_counts']) {
-    assert.match(html,new RegExp(`<input type="checkbox" data-field="header_show_${field}"`));
+    assert.match(header,new RegExp(`<input type="checkbox" data-field="header_show_${field}"`));
   }
-  assert.match(html,/data-subdetail="metrics"/);
-  assert.match(html,/data-subdetail="shared-badges"/);
-  assert.match(html,/data-field="header_show_server_counts"/);
-  assert.match(html,/data-field="accent_color_mode"/);
-  assert.match(html,/data-field="show_quality"/);
+  assert.match(header,/Réglages communs/);
+  assert.match(editorPage(editor,"appearance"),/data-field="accent_color_mode"/);
+  assert.match(editorPage(editor,"details"),/data-field="show_quality"/);
   for (const obsolete of ['Largeur Sections','Hauteur initiale Sections','Hauteur CSS hors Sections','Grille adaptative'])
     assert.ok(!html.includes(obsolete),obsolete);
 });
@@ -1304,9 +1367,9 @@ test('legacy show_year migrates to independent movie and series year settings', 
 test('media editor exposes individual toggles and reorder buttons', () => {
   const Editor=classes.get('tracearr-card-editor');
   const editor=new Editor();
-  editor.setConfig({type:'custom:tracearr-streams-card'});
-  const html=editor.shadowRoot.innerHTML;
-  assert.match(html,/Titres, saisons et années/);
+  editor.setConfig({type:'custom:tracearr-streams-card',header_badge_color_mode:"custom"});
+  const html=editorPage(editor,"metadata",{_metadata:"movie"})+editorPage(editor,"metadata",{_metadata:"episode"})+editorPage(editor,"header");
+  assert.match(html,/Titres et métadonnées/);
   for(const field of ['movie_show_title','movie_show_year','series_show_title',
     'series_show_episode_title','series_show_season','series_show_episode_number','series_show_year',
     'series_episode_style','header_badge_color_mode','header_badge_custom_color']) {
@@ -1533,16 +1596,17 @@ test('empty state offers a custom message, header only or completely hidden card
 test('new editor exposes entity picker, independent season options, network scope and empty behavior', () => {
   const Editor=classes.get('tracearr-card-editor');
   const editor=new Editor();
-  editor.setConfig({type:'custom:tracearr-streams-card',header_entity_badges:[{entity:'counter.overseer_demande',label:'Demandes'}]});
-  const html=editor.shadowRoot.innerHTML;
+  editor.setConfig({type:'custom:tracearr-streams-card',bitrate_scope:"local",header_entity_badges:[{entity:'counter.overseer_demande',label:'Demandes'}]});
+  const html=editor.shadowRoot.innerHTML+editorPage(editor,"metadata",{_metadata:"episode"})+
+    editorPage(editor,"network")+editorPage(editor,"header",{_badgeDetail:"entity:legacy-0"});
   for(const key of ['series_show_season','series_show_episode_number','bitrate_scope','network_locations','empty_mode','empty_message'])
     assert.match(html,new RegExp(`data-field="${key}"`));
   assert.match(html,/ha-entity-picker data-badge-index="0"/);
-  assert.match(html,/data-badge-label="0"/);
+  assert.match(html,/data-badge-setting="label"/);
   assert.match(html,/data-badge-remove="0"/);
   assert.match(html,/data-badge-add/);
-  assert.match(html,/En l&#39;absence de lecture/);
-  assert.match(html,/Débit local \/ distant/);
+  assert.match(html,/En l’absence de lecture/);
+  assert.match(html,/Périmètre du débit/);
 });
 
 // 0.1.8: paired clocks, projected end-time, clearer video/audio pictograms and
@@ -1648,8 +1712,9 @@ test('entity badge permits icon-only, individual duration, and selective visibil
 test('card editor exposes end time and advanced entity badge options', () => {
   const Editor=classes.get('tracearr-card-editor');
   const editor=new Editor();
-  editor.setConfig({type:'custom:tracearr-streams-card',header_entity_badges:[{entity:'counter.seerr',label:'Demandes'}]});
-  const html=editor.shadowRoot.innerHTML;
+  editor.setConfig({type:'custom:tracearr-streams-card',header_zero_color_mode:"custom",
+    header_entity_badges:[{entity:'counter.seerr',label:'Demandes',blink_positive:true,zero_color_mode:"custom"}]});
+  const html=editorPage(editor,"viewer")+editorPage(editor,"header",{_badgeDetail:"entity:legacy-0"});
   for(const key of ['show_end_time','header_positive_only','header_blink_positive',
       'header_blink_seconds','header_zero_color_mode','header_zero_custom_color','header_show_names'])
     assert.match(html,new RegExp(`data-field="${key}"`));
@@ -1760,7 +1825,7 @@ test('editor exposes unified move buttons for header metrics, HA badges and foot
   const Editor=classes.get('tracearr-card-editor');
   const editor=new Editor();
   editor.setConfig({type:'custom:tracearr-streams-card',header_entity_badges:[{entity:'counter.seerr',label:'Demandes'}]});
-  const html=editor.shadowRoot.innerHTML;
+  const html=editorPage(editor,"header")+editorPage(editor,"details");
   assert.match(html,/data-order="header_badge_order"/);
   assert.match(html,/data-order="footer_field_order"/);
   assert.match(html,/Entité : Demandes/);
@@ -1844,24 +1909,27 @@ test('individual card offers active session selection and durable account/server
   const editor=new Editor();
   editor._payload={entries:[entry]};
   editor.setConfig({type:'custom:tracearr-stream-card'});
-  const html=editor.shadowRoot.innerHTML;
-  assert.match(html,/value="session-a"/);
-  assert.match(html,/value="plex-id:alice"/);
-  assert.match(html,/data-field="selection"/);
-  assert.match(html,/data-field="selected_account"/);
-  assert.match(html,/data-field="selected_server"/);
-  assert.match(html,/data-field="stream_id"/);
+  assert.match(editor.shadowRoot.innerHTML,/data-field="selection"/);
+  assert.doesNotMatch(editor.shadowRoot.innerHTML,/data-field="selected_account"|data-field="selected_server"|data-field="stream_id"/);
+  editor.setConfig({type:'custom:tracearr-stream-card',selection:'account'});
+  assert.match(editor.shadowRoot.innerHTML,/value="plex-id:alice"/);
+  editor.setConfig({type:'custom:tracearr-stream-card',selection:'stream'});
+  assert.match(editor.shadowRoot.innerHTML,/value="session-a"/);
+  editor.setConfig({type:'custom:tracearr-stream-card',selection:'server',selected_server:'unavailable'});
+  assert.match(editor.shadowRoot.innerHTML,/value="unavailable">unavailable · mémorisé, indisponible/);
 });
 
-test('entity badge options are collapsed by default with nested detail sections', () => {
+test('entity badge options are opened by their dedicated gear', () => {
   const Editor=classes.get('tracearr-card-editor');
   const editor=new Editor();
   editor.setConfig({type:'custom:tracearr-streams-card',header_entity_badges:[{id:'request',entity:'sensor.seerr_requests',label:'Seerr'}]});
-  const html=editor.shadowRoot.innerHTML;
-  assert.match(html,/data-subdetail="entity-request"/);
+  const closed=editorPage(editor,"header");
+  assert.match(closed,/data-badge-detail="entity:request" aria-expanded="false"/);
+  assert.doesNotMatch(closed,/data-badge-setting="blink_positive"/);
+  const html=editorPage(editor,"header",{_badgeDetail:"entity:request"});
   assert.match(html,/Seerr/);
   assert.match(html,/data-badge-setting="blink_positive"/);
-  assert.match(html,/data-badge-setting="zero_custom_color"/);
+  assert.match(html,/data-badge-setting="zero_color_mode"/);
 });
 
 
@@ -1909,9 +1977,9 @@ test('poster size scales artwork in standard and compact cards without changing 
   const Editor=classes.get('tracearr-card-editor');
   const editor=new Editor();
   editor.setConfig({type:'custom:tracearr-streams-card'});
-  assert.match(editor.shadowRoot.innerHTML,/data-field="poster_size" value="100"/);
+  assert.match(editorPage(editor,"appearance"),/data-field="poster_size" value="100"/);
   editor.setConfig({type:'custom:tracearr-stream-card',poster_size:125});
-  assert.match(editor.shadowRoot.innerHTML,/data-field="poster_size" value="125"/);
+  assert.match(editorPage(editor,"appearance"),/data-field="poster_size" value="125"/);
 });
 
 test('header badges move left when title is hidden, and stay right when shown', () => {
@@ -2049,7 +2117,7 @@ test('visual editor offers blur intensity, darkening and rounded edge styling fo
   const editor=new Editor();
   for (const type of ['custom:tracearr-streams-card','custom:tracearr-stream-card']) {
     editor.setConfig({type,stream_surface:'blur',stream_blur:32,stream_overlay:62,stream_accent_width:5});
-    const html=editor.shadowRoot.innerHTML;
+    const html=editorPage(editor,"appearance");
     assert.match(html,/value="blur">Affiche floutée \(cinéma\)/);
     assert.match(html,/data-field="stream_blur" value="32"/);
     assert.match(html,/data-field="stream_overlay" value="62"/);
@@ -2197,13 +2265,13 @@ test('editor renders the same advanced style and alignment controls for both car
       align:'center',show_icon:true,show_name:false,blink_seconds:1.5,icon:'mdi:movie',
       zero_color_mode:'custom',zero_custom_color:'#102030',
     }},header_entity_badges:[{id:'requests',entity:'counter.request',align:'right',label:'Demandes'}]});
-    const html=editor.shadowRoot.innerHTML;
-    assert.match(html,/data-subdetail="metric-video"/);
+    const html=editorPage(editor,"header",{_badgeDetail:"video"});
+    assert.match(html,/data-badge-detail="video" aria-expanded="true"/);
     for(const field of ['align','label','show_name','show_icon','only_positive','blink_positive','blink_seconds','zero_color_mode','zero_custom_color','icon']) {
       assert.match(html,new RegExp('data-metric-setting="'+field+'" data-metric-key="video"'));
     }
     assert.match(html,/data-metric-setting="align" data-metric-key="video"[\s\S]*?value="center" selected/);
-    assert.match(html,/data-badge-setting="align" data-badge-index="0"[\s\S]*?value="right" selected/);
+    assert.match(editorPage(editor,"header",{_badgeDetail:"entity:requests"}),/data-badge-setting="align" data-badge-index="0"[\s\S]*?value="right" selected/);
     assert.match(html,/data-metric-setting="zero_custom_color" data-metric-key="video" value="#102030"/);
     assert.match(html,/data-metric-setting="blink_seconds" data-metric-key="video" value="1.5"/);
     assert.match(html,/data-field="header_show_video"/);

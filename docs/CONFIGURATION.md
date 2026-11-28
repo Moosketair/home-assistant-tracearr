@@ -4,6 +4,25 @@ Retour au [README](../README.md) · [Historique des versions](../CHANGELOG.md)
 
 Ce guide rassemble les réglages détaillés. Les nouveautés et les anciennes versions sont documentées dans `CHANGELOG.md` ; les options ci-dessous décrivent l'usage courant.
 
+## Éditeur 6E.4 — candidat local non publié
+
+Cette section documente **le candidat de développement**, pas une fonctionnalité disponible dans HACS. Le reste du guide décrit la stable `v0.1.19`.
+
+L’accueil contient la disposition (carte groupée) ou la cible (carte individuelle), les médias, les pauses, l’en-tête, le comportement sans lecture et, si nécessaire, l’instance. Pour configurer le carrousel, sélectionner **Carrousel**, puis ouvrir son engrenage. Les sous-pages **Titres et métadonnées** et **Détails du flux** permettent de choisir le média à régler, même s’il est filtré. Utiliser la poignée ou les boutons ↑/↓ pour déplacer les lignes, y compris masquées. **Détails du flux** distingue la position du bloc et l’ordre des badges dans ce bloc ; en Classique historique vidéo, résolution, débit et codecs sont des lignes séparées. **Lecteur et progression** contient les alias et avatars ; **Réseau** ne contient que le périmètre des débits et les exceptions. `compact: true` continue de fonctionner en YAML ; aucune commande graphique ne le modifie.
+
+| Clé | Valeurs et comportement |
+|---|---|
+| `badge_harmonization` | `true` active les nouveaux styles. Absente ou `false`, conserve la présentation historique, notamment le style technique `technical_badge_style`. |
+| `badge_styles` | Objet lu seulement si l’harmonisation est active. `mode: common` (repli) utilise `common` ; `mode: independent` peut surcharger `header`, `technical` et `indicator`. Valeurs : `classic`, `premium`, `cinema`, `minimal`, `technical`. `common` vaut `premium` si absent ou invalide ; une surcharge absente/invalide suit le style commun. |
+| `technical_transcode_mode` | Inchangé : `destination` ou `source_to_destination`. Absente, conserve la sémantique historique ; aucun des deux choix graphiques n’est présélectionné. Pour y revenir après un choix explicite, retirer la clé en YAML. |
+| `music_badge_order` | Accepte `bitrate`, à placer comme les autres catégories. S’il manque, le débit commun reste en fin d’ordre comme auparavant. `show_bitrate` est la seule visibilité commune ; `audio_bitrate` désigne le débit audio détaillé. |
+
+La création **graphique** initialise explicitement `badge_harmonization: true`, `badge_styles: { common: premium }` et `technical_transcode_mode: source_to_destination`. Une ancienne carte ou une carte définie en YAML sans ces valeurs ne reçoit aucun de ces paramètres automatiquement. Le graphique envoie la configuration modifiée, sans remplacer les clés étrangères ni la mise en page native par ses valeurs calculées.
+
+Dans un bloc modernisé, l’éclair apparaît uniquement si les deux valeurs sont connues, différentes et affichées en `source_to_destination`, avec harmonisation active. Il faut également une décision `transcode` pour la piste audio ou vidéo concernée ; pour le conteneur, un état de transcodage et `transcode_info.containerDecision: transcode`. Une différence non confirmée qui était déjà comparable garde la flèche neutre. La source seule garde son libellé de destination inconnue, sans flèche. Les indicateurs audio/vidéo restent graphiques, en haut à droite.
+
+Retour à `v0.1.19` : les clés d’harmonisation sont sans effet et la position explicite du débit musical n’y est pas reconnue. Une édition par le graphique de cette version peut normaliser l’ordre musical et supprimer le jeton `bitrate` ; conserver le YAML avant un retour de version si nécessaire.
+
 ## Compatibilité Tracearr
 
 Tracearr HA a besoin des routes REST `/streams` et `/servers` de l’API publique v2 (`/api/v2/public/`). La route `/events` fournit le flux temps réel SSE. Si ce flux est indisponible, Home Assistant continue de récupérer périodiquement les lectures et les serveurs via les deux routes REST ; le repli ne dispense donc pas de disposer de `/servers`.
