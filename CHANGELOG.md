@@ -2,6 +2,32 @@
 
 Les changements sont classés par version publique. Les préversions et les anciennes notes restent consultables ci-dessous. Les [GitHub Releases](https://github.com/Moosketair/home-assistant-tracearr/releases) permettent de télécharger une version précise.
 
+## 0.1.20-beta.1 — Préversion de test / Testing pre-release
+
+**Bêta destinée aux essais volontaires et aux retours utilisateurs. La stable recommandée reste `v0.1.19`.**
+
+- **Éditeur graphique :** un accueil avec les réglages essentiels et huit catégories pour les détails. Sélecteur visuel Liste/Carrousel, engrenage du carrousel, choix des lectures clarifié. Visibilité et ordre réunis, avec glisser-déposer ou flèches. Chaque badge d’en-tête a son engrenage. Métadonnées par média (Films, Séries, Musique), détails du flux regroupés et menu Réseau simplifié.
+- **Badges :** harmonisation de l’en-tête, des badges techniques et des indicateurs audio/vidéo, avec cinq styles communs ou indépendants : Classique, Premium, Cinéma, Minimaliste et Technique. Premium harmonisé par défaut uniquement pour les nouvelles cartes créées graphiquement ; les anciennes gardent leur présentation. Indicateurs audio/vidéo graphiques en haut à droite et nouvel éclair horizontal pour les conversions confirmées comparables.
+- **Réglages techniques :** mode Destination seule ou Source → destination (défaut des nouvelles cartes graphiques). Sans clé YAML explicite, le comportement historique est conservé. Débit musical repositionnable ; `compact` reste compatible en YAML, mais n’est plus proposé dans l’éditeur.
+- **Compatibilité :** préservation des clés et valeurs YAML existantes, de l’ordre et des valeurs inconnues des filtres, des alias, avatars et exceptions réseau, et des anciens compteurs de transcodage. Parcours vérifiés sur Home Assistant **2025.6.0** et **2026.11.3**.
+
+**Limites connues :** sur Core 2025.6.0, le sélecteur d’entité natif peut manquer à froid, comme en stable ; utilisez la saisie manuelle de l’ID. Sur une configuration atypique contenant une propriété littérale `__proto__`, HA peut signaler des modifications non enregistrées après une sauvegarde réussie (aucune perte constatée). La vignette d’en-tête utilise un exemple générique sans effet sur la carte sauvegardée.
+
+**HACS :** sauvegardez vos configurations Lovelace, puis dans **HACS → Tracearr HA → ⋮ → Retélécharger**, affichez les préversions si nécessaire et sélectionnez **`v0.1.20-beta.1`**. Redémarrez HA et rechargez le tableau de bord. En YAML manuel, utilisez `/tracearr_ha/tracearr-card.js?v=0.1.20-beta.1` dans l’unique déclaration. Pour revenir à `v0.1.19`, sélectionnez-la dans le même menu, redémarrez et restaurez `?v=0.1.19` en YAML. La stable ignore la position personnalisée du débit musical ; pour conserver « aucun média », utilisez `filter_media_types: []` plutôt qu’une liste de valeurs inconnues seule.
+
+---
+
+**Opt-in beta for testing and feedback. `v0.1.19` remains the recommended stable release.**
+
+- **Visual editor:** a home page for essential settings and eight detailed categories. Visual List/Carousel selector, a carousel settings gear, clearer stream selection, and combined visibility and ordering with drag-and-drop or arrow buttons. Header badges have individual settings gears. Metadata is organized by Movies, TV Shows and Music, stream details are grouped together, and the Network menu is simpler.
+- **Badge styles:** choose Classic, Premium, Cinema, Minimal or Technical for all three families together or separately: header, technical, and audio/video indicators. Harmonized Premium is the default only for new cards created in the visual editor; existing cards retain their appearance. Audio/video status remains icon-only at the top right. Confirmed comparable conversions use a new horizontal lightning arrow.
+- **Technical options:** Destination only or Source → destination (the default for newly created visual cards). Omitting the YAML key keeps the historical behavior. The music bitrate can be repositioned. `compact` is still supported in YAML but is no longer exposed in the visual editor.
+- **Compatibility:** preserves existing YAML keys and values, raw media filter order and unknown entries, aliases, avatars, network exceptions, and legacy transcoding counters. Verified on Home Assistant **2025.6.0** and **2026.11.3**.
+
+**Known limitations:** on Core 2025.6.0 the native entity picker may be absent on a fresh dashboard, as on stable; enter the entity ID manually. With an unusual literal `__proto__` mapping key, HA may show an unsaved changes warning after a successful save; no data loss was observed. The generic header style thumbnail does not affect the saved card.
+
+**HACS:** back up your Lovelace configuration, then open **HACS → Tracearr HA → ⋮ → Redownload**, show pre-releases if needed, and choose **`v0.1.20-beta.1`**. Restart HA and refresh the dashboard. With manual YAML resources, use `/tracearr_ha/tracearr-card.js?v=0.1.20-beta.1` in the single declaration. To roll back, select `v0.1.19`, restart and restore `?v=0.1.19` in YAML. Stable does not recognize custom music bitrate placement; use `filter_media_types: []` to explicitly show no media on stable.
+
 ## 0.1.19 — 2026-11-28
 
 **Des films, des séries et de la musique sur le même tableau de bord Home Assistant.** Cette version stable reprend la bêta validée via HACS, sans changement fonctionnel depuis celle-ci.

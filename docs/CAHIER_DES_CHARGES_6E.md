@@ -4,7 +4,7 @@ Base produit : stable `v0.1.19`, `77e5f1fb75470dca670ab47c7a3050d9cfec9c6c`. Bas
 
 **À essayer :** [prototype autonome](../recette/prototypes/6e/index.html) · [instructions et captures](../recette/prototypes/6e/README.md). Le tableau des clés ci-dessous est une correspondance, pas un nouveau schéma YAML.
 
-**6E.4, candidat local non publié.** Le mainteneur a validé 6E.3.C (`d9bf3ca`) et autorisé l’implémentation. Voir [le contrat YAML du candidat](CONFIGURATION.md#éditeur-6e4--candidat-local-non-publié) et [les preuves Chromium du véritable module](../recette/preuves/6e.4/README.md). La recette Home Assistant et l’audit indépendant 6E.5 restent hors périmètre.
+**6E.4, implémentation.** Le mainteneur a validé 6E.3.C (`d9bf3ca`) et autorisé l’implémentation. Voir [le contrat YAML](CONFIGURATION.md#nouvel-éditeur--bêta-0120-beta1) et [les preuves Chromium du véritable module](../recette/preuves/6e.4/README.md). La recette Home Assistant et le contre-audit relèvent du lot 6E.5, désormais clos.
 
 ## Décisions validées
 

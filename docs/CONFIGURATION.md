@@ -4,9 +4,9 @@ Retour au [README](../README.md) · [Historique des versions](../CHANGELOG.md)
 
 Ce guide rassemble les réglages détaillés. Les nouveautés et les anciennes versions sont documentées dans `CHANGELOG.md` ; les options ci-dessous décrivent l'usage courant.
 
-## Éditeur 6E.4 — candidat local non publié
+## Nouvel éditeur — bêta 0.1.20-beta.1
 
-Cette section documente **le candidat de développement**, pas une fonctionnalité disponible dans HACS. Le reste du guide décrit la stable `v0.1.19`.
+Cette section concerne **la préversion `v0.1.20-beta.1`**. Le reste du guide décrit la stable `v0.1.19`. Voir les [notes de la bêta](../CHANGELOG.md#0120-beta1--préversion-de-test--testing-pre-release) pour l’installation et les limites connues.
 
 L’accueil contient la disposition (carte groupée) ou la cible (carte individuelle), les médias, les pauses, l’en-tête, le comportement sans lecture et, si nécessaire, l’instance. Pour configurer le carrousel, sélectionner **Carrousel**, puis ouvrir son engrenage. Les sous-pages **Titres et métadonnées** et **Détails du flux** permettent de choisir le média à régler, même s’il est filtré. Utiliser la poignée ou les boutons ↑/↓ pour déplacer les lignes, y compris masquées. **Détails du flux** distingue la position du bloc et l’ordre des badges dans ce bloc ; en Classique historique vidéo, résolution, débit et codecs sont des lignes séparées. **Lecteur et progression** contient les alias et avatars ; **Réseau** ne contient que le périmètre des débits et les exceptions. `compact: true` continue de fonctionner en YAML ; aucune commande graphique ne le modifie.
 
@@ -26,6 +26,8 @@ La création **graphique** initialise explicitement `badge_harmonization: true`,
 Dans un bloc modernisé, l’éclair apparaît uniquement si les deux valeurs sont connues, différentes et affichées en `source_to_destination`, avec harmonisation active. Il faut également une décision `transcode` pour la piste audio ou vidéo concernée ; pour le conteneur, un état de transcodage et `transcode_info.containerDecision: transcode`. Une différence non confirmée qui était déjà comparable garde la flèche neutre. La source seule garde son libellé de destination inconnue, sans flèche. Les indicateurs audio/vidéo restent graphiques, en haut à droite.
 
 Retour à `v0.1.19` : les clés d’harmonisation sont sans effet et la position explicite du débit musical n’y est pas reconnue. Une édition par le graphique de cette version peut normaliser l’ordre musical et supprimer le jeton `bitrate` ; conserver le YAML avant un retour de version si nécessaire.
+
+Sur Core 2025.6.0, si le sélecteur d’entité natif n’apparaît pas, saisissez l’identifiant (par exemple `sensor.exemple`) dans le champ manuel du badge.
 
 ## Compatibilité Tracearr
 
@@ -48,6 +50,8 @@ lovelace:
 Sur les anciens Core qui n’ont pas `resource_mode`, utilisez le `mode: yaml` déjà en place plutôt que d’ajouter cette clé. Rechargez le dashboard après la mise à jour de la ressource ; ne recréez ni l’entrée Tracearr ni les cartes.
 
 Si vous venez de `v0.1.19-beta.1`, remplacez sa clé de cache par `?v=0.1.19` dans cette même déclaration, sans ajouter de seconde ressource. Si vous revenez à `v0.1.18`, restaurez `?v=0.1.18`.
+
+Pour la bêta 6E, utilisez `?v=0.1.20-beta.1` ; en revenant à la stable `v0.1.19`, restaurez `?v=0.1.19`.
 
 ### Réglages du carrousel et de la présentation
 
