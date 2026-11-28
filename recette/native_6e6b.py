@@ -52,7 +52,8 @@ def run(which, out, ref):
               separate:!gear.closest('.layout-option')}),
             ...(row&&{row:box(row),actions:[...row.querySelectorAll('button')].map(box)}),
             ...(color&&{swatch:box(color),fill:getComputedStyle(color).backgroundColor,
-              picker:box(color.querySelector('input')),coarse:matchMedia('(pointer:coarse)').matches})};
+              picker:box(color.querySelector('input'))}),
+            touch:{coarse:matchMedia('(any-pointer:coarse)').matches,width:innerWidth}};
         }""")
 
     def audio(page, session):
@@ -129,6 +130,20 @@ def run(which, out, ref):
             n.expect(form.locator('[data-section="carousel"]')).to_be_visible()
             form.locator('[data-page="home"]').press("Enter")
             assert gear.evaluate("e=>e.getRootNode().activeElement===e")
+            press(form.locator('[data-page="appearance"]'))
+            form.locator('[data-field="accent_color_mode"]').select_option("custom")
+            n.expect(form.locator('.color-swatch [data-field="accent_custom_color"]')).to_be_attached()
+            page_go(form,"home")
+            page_go(form,"styles")
+            press(form.locator('[data-subdetail="technical-colors"] > summary'))
+            colors = form.locator('.color-field:has([data-tech-color])')
+            n.expect(colors).to_be_visible()
+            field = colors.locator('[data-hex]')
+            field.fill("#a1b2c3")
+            field.press("Tab")
+            assert page.evaluate("auditEvents.at(-1).technical_badge_custom_colors['4k']") == "#a1b2c3"
+            press(form.locator('[data-tech-reset="4k"]'))
+            assert "4k" not in page.evaluate("auditEvents.at(-1).technical_badge_custom_colors")
         return {"home": home, "header": header}
 
     def mobile(page, proof):

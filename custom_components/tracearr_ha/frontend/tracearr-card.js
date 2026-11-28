@@ -2144,7 +2144,9 @@
     .editor-note { border-inline-start:3px solid var(--accent-color,#0097a7); padding-inline-start:8px; }
     @container (max-width:420px) { .layout-options { grid-template-columns:minmax(0,1fr); } }
     @container (max-width:340px) { .editor-menu,.layout-options,.style-options,.columns { grid-template-columns:minmax(0,1fr)!important; } }
-    @media (pointer:coarse) { .editor { --action-size:44px; --layout-size:44px; } }
+    @media (any-pointer:coarse), (max-width:600px) {
+      .editor { --action-size:44px; --layout-size:44px; }
+    }
     details { border:1px solid var(--divider-color,#8885); border-radius:10px; overflow:hidden; }
     summary { cursor:pointer; padding:12px; font-size:14px; font-weight:700; background:var(--secondary-background-color,transparent); }
     details[open] summary { border-bottom:1px solid var(--divider-color,#8885); }
