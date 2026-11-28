@@ -179,7 +179,7 @@
     const common = TECH_STYLES.includes(styles?.common) ? styles.common : "premium";
     return styles?.mode === "independent" && TECH_STYLES.includes(styles[family]) ? styles[family] : common;
   }
-  const conversionArrow = `<svg class="tech-conversion" viewBox="0 0 24 12" aria-hidden="true" focusable="false"><path d="M1 6h7l4-4-1 4h4l-3 4 1-4h10m-4-3 4 3-4 3"/></svg>`;
+  const conversionArrow = `<svg class="tech-conversion" viewBox="0 0 40 26" aria-hidden="true" focusable="false"><path d="M2 14 L15 4 L12 14 L25 8 L25 3 L36 11 L25 20 L25 15 L7 22 L10 12 Z" fill="currentColor"/></svg>`;
   function confirmedConversion(s,key) {
     if (key === "container") return isTranscoding(s) && s.transcode_info?.containerDecision === "transcode";
     const group = TECH_GROUPS[key] || "audio";
@@ -500,10 +500,9 @@
     .tech-harmonized.tech-classic :is(.tech-badge,.tech-swatch) { border-color:color-mix(in srgb,var(--tech-color) 45%,transparent); }
     .tech-badge.tech-modern-pair { display:inline-grid; grid-template-columns:minmax(0,auto) auto minmax(0,auto);
       align-items:center; gap:.25em; vertical-align:middle; }
-    .tech-conversion { width:1.28em; height:.68em; fill:none; stroke:currentColor; stroke-width:1.45;
-      stroke-linecap:round; stroke-linejoin:round; color:#a34e10; }
-    :host([data-tech-dark]) .tech-conversion,.surface-blur .tech-conversion { color:#edaa67; }
-    @media (prefers-color-scheme:dark) { :host(:not([data-tech-light])) .tech-conversion { color:#edaa67; } }
+    .tech-conversion { width:1.28em; height:auto; align-self:center; color:#a34e10; }
+    :host([data-tech-dark]) .tech-conversion,.surface-blur .tech-conversion { color:#efa54a; }
+    @media (prefers-color-scheme:dark) { :host(:not([data-tech-light])) .tech-conversion { color:#efa54a; } }
     .stream-indicator.tech-status { display:inline-flex; width:auto; height:auto; padding:2px 3px; color:var(--tech-color); }
     .stream-indicator.tech-status svg { width:15px; height:15px; }
     .tech-status:not(.tech-cinema *) { color:var(--tech-color); }

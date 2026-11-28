@@ -41,10 +41,10 @@ LEGACY = {
 }
 
 
-def mount(page, dark=False, language="fr", config=None):
+def mount(page, dark=False, language="fr", config=None, music_transcode=False):
     page.set_content(SHELL)
     page.add_script_tag(path=MODULE)
-    page.evaluate("""([dark, language, config, music])=>{
+    page.evaluate("""([dark, language, config, music, musicTranscode])=>{
       if (dark) document.documentElement.setAttribute('data-dark','');
       const empty = {state:'playing',duration_ms:360000,progress_ms:100000,started_at:'2025-01-01',
         server_id:'plex',server_name:'Plex Studio',server_type:'plex',username:'Camille',device:'Apple TV',bitrate:4200};
@@ -58,6 +58,9 @@ def mount(page, dark=False, language="fr", config=None):
         album_name:'Atlas nocturne',source_audio_codec:'flac',stream_audio_codec:'flac',audio_decision:'directplay',
         bitrate:1200,server_id:'jellyfin',server_name:'Jellyfin Studio',server_type:'jellyfin',username:'Noa',
         started_at:'2024-01-01',poster_url:null,user_avatar_url:null};
+      if (musicTranscode) Object.assign(song,{
+        state:'playing',stream_audio_codec:'aac',stream_audio_codec_display:'AAC',audio_decision:'transcode',is_transcode:true
+      });
       const payload = {entries:[{id:'studio',name:'Studio',servers:[{server_id:'plex',server_name:'Plex Studio'},
         {server_id:'jellyfin',server_name:'Jellyfin Studio'}],streams:[movie,song]}, {id:'annex',name:'Annexe',streams:[]}]};
       const connection = {sendMessagePromise:async()=>payload,subscribeMessage:async fn=>{queueMicrotask(()=>fn(payload));return ()=>{};}};
@@ -73,7 +76,7 @@ def mount(page, dark=False, language="fr", config=None):
         editor.setConfig(structuredClone(e.detail.config)); // native dialog echo, no settings storage
       });
       document.querySelector('#editor').append(editor); document.querySelector('#card').append(card);
-    }""", [dark, language, config, MUSIC])
+    }""", [dark, language, config, MUSIC, music_transcode])
     page.locator("tracearr-card-editor [data-field=show_paused]").wait_for()
 
 
@@ -239,16 +242,58 @@ def run(browser, output):
     print("OK: distributed editor and cards, DOM events, preservation, reorder, conversion, focus and responsive checks.")
 
 
+def run_arrow(browser, output):
+    path = "M2 14 L15 4 L12 14 L25 8 L25 3 L36 11 L25 20 L25 15 L7 22 L10 12 Z"
+    for name, width, dark in (("clair", 1120, False), ("sombre", 1120, True), ("mobile", 320, True)):
+        page = browser.new_page(viewport={"width": width, "height": 860})
+        mount(page, dark=dark, music_transcode=True)
+        editor = page.locator("tracearr-card-editor")
+        card = page.locator("#card tracearr-streams-card")
+        editor.locator('[data-page="styles"]').click()
+        video = card.locator('.stream[data-session="v"]')
+        music = card.locator('.stream[data-session="m"]')
+        arrows = [
+            video.locator('[data-tech="resolution"] .tech-conversion'),
+            video.locator('[data-tech="audio_format"] .tech-conversion'),
+            music.locator('[data-tech="audio_format"] .tech-conversion'),
+            editor.locator('[data-preview="video"] [data-tech="resolution"] .tech-conversion'),
+            editor.locator('.mode-option').last.locator('.tech-conversion').first,
+        ]
+        for arrow in arrows:
+            assert arrow.get_attribute("viewBox") == "0 0 40 26"
+            assert arrow.get_attribute("aria-hidden") == "true"
+            assert arrow.locator("path").get_attribute("d") == path
+            assert arrow.locator("path").get_attribute("fill") == "currentColor"
+            assert arrow.evaluate("""svg=>{
+                const s=getComputedStyle(svg), p=getComputedStyle(svg.querySelector('path'));
+                const r=svg.getBoundingClientRect(), group=svg.parentElement.getBoundingClientRect();
+                return p.stroke==='none' && p.fill===s.color && s.animationName==='none' &&
+                  Math.abs((r.top+r.bottom-group.top-group.bottom)/2)<1 && r.width<=20;
+            }""")
+            assert arrow.evaluate("svg=>getComputedStyle(svg).color") == (
+                "rgb(239, 165, 74)" if dark else "rgb(163, 78, 16)"
+            )
+        assert video.locator('[data-tech="container"] span[aria-hidden=true]').inner_text() == "→"
+        assert video.locator('[data-tech="hdr"] .tech-conversion').count() == 0
+        assert page.evaluate("""() => document.documentElement.scrollWidth===innerWidth &&
+            [card,editor].every(host=>[...host.shadowRoot.querySelectorAll('.tech-modern-pair,.technical')]
+              .every(el=>el.scrollWidth<=el.clientWidth+1))""")
+        shot(page, output / f"fleche-{name}.webp")
+        page.close()
+    print("OK: exact filled path, real video/audio/music and editor, centered, no overflow, three captures.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--chromium", default="/usr/bin/chromium")
+    parser.add_argument("--arrow-only", action="store_true", help="Run only the 6E.4.1 SVG receipt")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
         try:
             print(browser.version)
-            run(browser,args.output)
+            (run_arrow if args.arrow_only else run)(browser,args.output)
         finally:
             browser.close()
