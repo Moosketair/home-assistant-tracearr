@@ -516,3 +516,7 @@ Le mainteneur confirme la réussite de ses essais HACS sur la bêta publiée (`4
 ## 6E.4 — refonte de l’éditeur Lovelace
 
 [Banc Chromium, commandes et captures](../recette/preuves/6e.4/README.md). La recette monte le vrai module, sans instance Home Assistant ; elle ne remplace pas la recette intégrée 6E.5. Ne pas exécuter ce banc sur un tableau de bord de production.
+
+## 6E.5.1 — rétrocompatibilité de l’éditeur
+
+[Reproductions de l’audit 6E.5, vérifications ciblées dans Lovelace et comparaison du picker](RECETTE_6E51.md). Candidat local pour contre-audit ; aucun verdict indépendant sur les corrections.
