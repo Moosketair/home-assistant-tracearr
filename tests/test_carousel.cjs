@@ -441,6 +441,8 @@ test('6E.4 initializes only graphical creation, and an unrelated edit preserves 
     assert.equal(card._config.technical_transcode_mode,undefined);
     assert.equal(card._config.badge_harmonization,undefined);
     const initial=card.constructor.getStubConfig();
+    assert.equal(initial.audio_separation.video,true);
+    assert.equal(initial.audio_separation.music,true);
     assert.equal(initial.badge_harmonization,true);
     assert.equal(initial.badge_styles.common,"premium");
     assert.equal(initial.technical_transcode_mode,"source_to_destination");
@@ -534,8 +536,23 @@ for (const media_type of ['movie','episode','track']) {
     assert.equal(badges(panel(unknown,'destination',true,true)).audio_codec,undefined);
     assert.deepEqual(badges(panel(direct('opus'),undefined,true,false,false)).audio_format,['OPUS']);
     assert.equal(badges(panel(direct('opus'),undefined,true,false)).audio_format,undefined);
+    if (scope==="video") assert.match(panel(direct('aac','LC'),'source_to_destination',false,true),/Advanced Audio Coding \(LC\)/);
   });
 }
+
+test('6E.6.B Classic activation switches only the selected audio group to the block',()=>{
+  const editor=new (classes.get('tracearr-card-editor'))();
+  const cfg={type:'custom:tracearr-streams-card',audio_separation:{music:false,future:true},show_codecs:true};
+  editor.setConfig(cfg);
+  editor._emit=()=>{};
+  assert.match(editorPage(editor,'details'),/data-separate-audio/);
+  editor._edit(editor._audioPatch({},'video'),undefined,false);
+  assert.deepEqual(JSON.parse(JSON.stringify(editor._raw)),{...cfg,audio_separation:{...cfg.audio_separation,video:true}});
+  assert.match(editorPage(editor,'details'),/data-tech-visible="audio_format"/);
+  assert.doesNotMatch(editorPage(editor,'details'),/data-separate-audio/);
+  const opts=editor._raw;
+  assert.deepEqual(badges(technicalPanel(opts,{media_type:'live',source_audio_codec:'opus',audio_decision:'directplay'})).audio_codec,['OPUS']);
+});
 
 for (const style of ['classic','premium','cinema','minimal','technical']) {
   test(`6D.4 ${style}: audio visibility, grouping and unchanged video`, () => {

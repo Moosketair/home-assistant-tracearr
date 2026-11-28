@@ -53,7 +53,9 @@ def run(which, out, ref):
             ...(row&&{row:box(row),actions:[...row.querySelectorAll('button')].map(box)}),
             ...(color&&{swatch:box(color),fill:getComputedStyle(color).backgroundColor,
               picker:box(color.querySelector('input'))}),
-            touch:{coarse:matchMedia('(any-pointer:coarse)').matches,width:innerWidth}};
+            touch:{coarse:matchMedia('(any-pointer:coarse)').matches,width:innerWidth,panel:e.clientWidth,
+              action:getComputedStyle(q('.editor')).getPropertyValue('--action-size'),
+              layout:getComputedStyle(q('.editor')).getPropertyValue('--layout-size')}};
         }""")
 
     def audio(page, session):

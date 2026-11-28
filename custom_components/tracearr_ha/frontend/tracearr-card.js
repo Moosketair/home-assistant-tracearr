@@ -473,7 +473,7 @@
     const showAudioFormat = techVisible(c,"audio_format");
     const showAudioCodec = techVisible(c,"audio_codec");
     const audioChanged = changed("audio_format");
-    const strictCodec=techValue("audio_codec",codecOnly(sourceAudioCodec));
+    const strictCodec=techValue("audio_codec",codecOnly(sourceAudioCodec),profile && !explicitAudioFormat ? profile : "");
     const strict = strictAudio(c,"video") ? separatedAudio({format:source.audio_format,codec:strictCodec},
       audioChanged ? {format:output.audio_format,codec:confirmedCodec(strictCodec,audioCodec)} : {format:streamAudioFormat,codec:audioCodec},
       key=>techVisible(c,key),{converting:audioChanged,compare,legacyDestination:!c.technical_transcode_mode}) : null;
@@ -2147,6 +2147,9 @@
     @media (any-pointer:coarse), (max-width:600px) {
       .editor { --action-size:44px; --layout-size:44px; }
     }
+    @container (max-width:380px) {
+      .editor { --action-size:44px; --layout-size:44px; }
+    }
     details { border:1px solid var(--divider-color,#8885); border-radius:10px; overflow:hidden; }
     summary { cursor:pointer; padding:12px; font-size:14px; font-weight:700; background:var(--secondary-background-color,transparent); }
     details[open] summary { border-bottom:1px solid var(--divider-color,#8885); }
@@ -2649,8 +2652,8 @@
           this._orderEditor("footer_field_order",fields,labels,(key,label)=>separate||!TECH_FOOTER_FIELDS.includes(key)?this._toggle(keys[key],label):`<span class="row-label">${E(label)}</span>`,en))+
         (this._details==="music"?this._section(t("Badges techniques musicaux","Music technical badges"),this._musicControls("badge")):
           (separate?this._section(t("Format et codec audio","Audio format and codec"),
-            `<small>${t("La présentation Classique historique rassemble les codecs. Séparez le format et le codec pour les régler individuellement dans le bloc de badges Films et séries.",
-              "Historical Classic groups codecs. Separate format and codec to configure them individually in the Movies and TV badge block.")}</small>
+            `<small>${t("La présentation Classique historique affiche résolution, débit et codecs à des positions séparées. Les réunir dans le bloc Films et séries permet de régler le format et le codec séparément.",
+              "Historical Classic places resolution, bitrate and codecs separately. Grouping them in the Movies and TV badge block lets you configure format and codec separately.")}</small>
             <button type="button" data-separate-audio>${t("Séparer le format et le codec","Separate format and codec")}</button>`):this._technicalOrder())+this._technicalPreview())+
         `<small>${t("Débit du flux : visibilité commune (Mb/s). Débit audio détaillé : mesure de la piste (kb/s). Débit total de l’en-tête : somme des débits concernés.",
           "Stream bitrate: shared visibility (Mbps). Detailed audio bitrate: track measurement (kb/s). Total header bitrate: sum of applicable streams.")}</small>`;
