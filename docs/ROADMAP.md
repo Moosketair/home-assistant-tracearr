@@ -29,15 +29,12 @@ La priorité d’un lot n’est pas une promesse de publication. Garder les issu
 
 ### Lot 6E — Ergonomie de l’éditeur graphique des cartes
 
-Lot futur, ni audité ni commencé en 6D.6 :
+1. **6E.1 terminé** : audit ergonomique et fonctionnel, en lecture seule sur `v0.1.19`.
+2. **6E.2 discuté et validé par le mainteneur** : accueil court et sous-pages, champs conditionnels, ordre et visibilité combinés, harmonisation facultative des trois familles de badges.
+3. **6E.3** : [cahier des charges](CAHIER_DES_CHARGES_6E.md) et [prototype autonome avec captures](../recette/prototypes/6e/README.md), soumis à validation visuelle. Pas de code distribué modifié.
+4. **6E.4 non autorisé à ce stade** : développement seulement après validation explicite des maquettes, puis recette des configurations existantes et du véritable éditeur Home Assistant.
 
-1. Auditer en lecture seule la pertinence des réglages, les doublons et l’organisation actuelle des menus et sous-menus.
-2. Discuter des constats et des organisations possibles avec le mainteneur.
-3. Préparer des maquettes et obtenir une validation explicite de la nouvelle ergonomie.
-4. Développer uniquement après cette validation.
-5. Effectuer la recette et vérifier la compatibilité des configurations existantes.
-
-Pistes à discuter, non retenues à ce stade : catégories, onglets, sous-pages, affichage conditionnel, recherche, réglages avancés, composants natifs Home Assistant et distinction visuelle entre codec et conteneur FLAC lorsqu’ils sont tous deux affichés. Le lot musical 6C reste distinct.
+La recherche de réglages reste facultative. La demande amont relative aux pochettes musicales carrées est annoncée comme soumise par le mainteneur (lien à consigner, non bloquant). Le lot musical 6C et ses réserves restent distincts.
 
 ### Lot 6A — Affichage en pause et couleurs des badges
 
