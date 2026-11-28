@@ -100,6 +100,8 @@
   const MUSIC_BADGES = Object.freeze(["audio_format","audio_codec","sample_rate","channels","audio_bitrate","container"]);
   const MUSIC_BADGE_ORDER = Object.freeze([...MUSIC_BADGES,"bitrate"]);
   const MEDIA_TYPES = Object.freeze(["movie","episode","track","other"]);
+  const HEADER_TRANSCODE_FIELDS = Object.freeze(["header_show_video","header_show_audio","header_show_both","header_show_transcodes_total"]);
+  const legacyTranscodes = config => config.show_transcodes && !HEADER_TRANSCODE_FIELDS.some(key=>key in config);
   const MEDIA_TYPE_LABELS = {
     movie:["Films","Movies"], episode:["Séries","TV shows"], track:["Musique","Music"], other:["Autres médias","Other media"],
   };
@@ -505,7 +507,14 @@
     @media (prefers-color-scheme:dark) { :host(:not([data-tech-light])) .tech-conversion { color:#efa54a; } }
     .stream-indicator.tech-status { display:inline-flex; width:auto; height:auto; padding:2px 3px; color:var(--tech-color); }
     .stream-indicator.tech-status svg { width:15px; height:15px; }
-    .tech-status:not(.tech-cinema *) { color:var(--tech-color); }
+    .tech-status:not(.tech-cinema *) { color:var(--tech-status-ink,var(--tech-color)); }
+    .tech-status.direct { --tech-status-ink:#087a47; }
+    .tech-status.transcode { --tech-status-ink:#a34e10; }
+    .tech-status.unknown { --tech-status-ink:#626262; }
+    :host([data-tech-dark]) .tech-status,.surface-blur .tech-status { --tech-status-ink:var(--tech-color); }
+    @media (prefers-color-scheme:dark) {
+      :host(:not([data-tech-light])) .tech-status { --tech-status-ink:var(--tech-color); }
+    }
     .metric.metric-style { padding:0; background:none; }
     .metric-style>.tech-harmonized { display:inline-flex; min-width:0; max-width:100%; }
     .metric-style .tech-badge { font-size:inherit; gap:4px; }
@@ -514,12 +523,12 @@
       color:var(--primary-text-color,#fff); background:color-mix(in srgb,currentColor 14%,transparent); border-color:transparent;
     }
   `;
-  function familyBadge(style,content,color,text,status=false) {
-    return `<span class="tech-harmonized tech-${style}"><span class="tech-badge${status?" stream-indicator tech-status":""}" style="--tech-color:${color};--tech-contrast:${text}">${content}</span></span>`;
+  function familyBadge(style,content,color,text,status="") {
+    return `<span class="tech-harmonized tech-${style}"><span class="tech-badge${status?` stream-indicator tech-status ${status}`:""}" style="--tech-color:${color};--tech-contrast:${text}">${content}</span></span>`;
   }
   function indicatorBadge(style,kind,state) {
     const color = {direct:"#12bb70",transcode:"#ff9900",unknown:"#929292"}[state];
-    return familyBadge(style,badgeIcon(kind),color,contrastColor(color),true);
+    return familyBadge(style,badgeIcon(kind),color,contrastColor(color),state);
   }
   function renderTechnical(s,c,bitrate,en=false) {
     const music = isMusicTrack(s);
@@ -822,7 +831,7 @@
     delete result.filter_media_types;
     if (Array.isArray(selection)) {
       const known = MEDIA_TYPES.filter(type => selection.includes(type));
-      if (!selection.length || known.length) result.filter_media_types = known;
+      if (!selection.length || known.length || config.filter_media_types_explicit === true) result.filter_media_types = known;
     }
     for (const [kind,allowed] of [["field",MUSIC_FIELDS],["badge",MUSIC_BADGES]]) {
       const order = `music_${kind}_order`, visibility = `music_${kind}_visibility`;
@@ -843,9 +852,7 @@
     for (const key of ['columns','grid_columns','grid_rows','height']) delete result[key];
     // Pre-0.1.4 dashboards continue to behave the same until users change them.
     if (!("header_show_streams" in config)) result.header_show_streams = config.show_counter ?? true;
-    if (config.show_transcodes && !["header_show_video","header_show_audio","header_show_both","header_show_transcodes_total"].some(k => k in config)) {
-      result.header_show_video = result.header_show_audio = result.header_show_both = result.header_show_transcodes_total = true;
-    }
+    if (legacyTranscodes(config)) for (const key of HEADER_TRANSCODE_FIELDS) result[key]=true;
     if (!("accent_color_mode" in config) && config.progress_color_mode) result.accent_color_mode = config.progress_color_mode;
     if (!("accent_custom_color" in config) && config.progress_custom_color) result.accent_custom_color = config.progress_custom_color;
     // A single pre-0.1.6 show_year switch controlled both movie and episode years.
@@ -2146,11 +2153,31 @@
       this._redraw();
     }
     _t(fr,en) { return techEnglish(this._hass) ? en : fr; }
-    _redraw(focus=this._focusSelector()) {
-      this.render();
+    _redraw(focus=this._focusSelector(), preserveDraft=false) {
+      const active=this.shadowRoot.activeElement;
+      const draft=preserveDraft&&["text","textarea","number"].includes(active?.type)&&active.value!==active.defaultValue ?
+        {value:active.value,start:active.selectionStart,end:active.selectionEnd,direction:active.selectionDirection}:null;
+      // Removing a focused input can dispatch change synchronously. That is
+      // not a user commit, particularly when hass or an async GET redraws.
+      this._rendering=true;
+      try { this.render(); } finally { this._rendering=false; }
       for (const selector of [focus].flat()) {
         const target=selector && this.shadowRoot.querySelector(selector);
-        if (target) { target.focus(); break; }
+        if (!target) continue;
+        if (draft) {
+          target.value=draft.value;
+          // A programmatically restored input does not generate a native
+          // change on blur unless the user types again after the redraw.
+          let changed=false;
+          target.addEventListener("change",()=>{changed=true;},{once:true});
+          target.addEventListener("blur",()=>{
+            if (!this._rendering && !changed && target.value!==target.defaultValue)
+              target.dispatchEvent(new Event("change",{bubbles:true}));
+          },{once:true});
+        }
+        target.focus();
+        if (draft?.start!=null) target.setSelectionRange(draft.start,draft.end,draft.direction);
+        break;
       }
     }
     _focusSelector() {
@@ -2161,6 +2188,7 @@
         (el.type==="radio" ? `[value="${CSS.escape(el.value)}"]` : "") : el.id ? `#${CSS.escape(el.id)}` : "";
     }
     _edit(patch,focus,redraw=true) {
+      if (this._rendering) return;
       this._captureOpenSections();
       this._raw={...this._raw,...patch};
       this._config=normalizeConfig(this._raw);
@@ -2171,14 +2199,14 @@
       const languageChanged = techEnglish(hass) !== techEnglish(this._hass);
       this._hass=hass;
       syncTechTheme(this,hass);
-      if (languageChanged) { this._captureOpenSections(); this._redraw(); }
+      if (languageChanged) { this._captureOpenSections(); this._redraw(undefined,true); }
       this.shadowRoot?.querySelectorAll("ha-entity-picker[data-badge-index]").forEach(p => { p.hass = hass; });
-      if (hass?.connection && this._connection !== hass.connection) {
-        this._connection=hass.connection;
-        const connection=hass.connection;
-        connection.sendMessagePromise({type:"tracearr_ha/get"}).then(r=>{
+      const connection=hass?.connection;
+      if (this._connection !== connection) {
+        this._connection=connection;
+        connection?.sendMessagePromise({type:"tracearr_ha/get"}).then(r=>{
           if (this._connection!==connection) return;
-          this._payload=r;this._captureOpenSections();this._redraw();
+          this._payload=r;this._captureOpenSections();this._redraw(undefined,true);
         }).catch(()=>{});
       }
     }
@@ -2409,9 +2437,58 @@
     }
     _text(key,label,area=false,placeholder="") {
       const value=this._config[key];
-      const text=area && value && typeof value==="object" ? Object.entries(value).map(([k,v])=>`${k}=${v}`).join("\n") : value ?? "";
-      return `<label>${E(label)}${area?`<textarea data-field="${key}" placeholder="${E(placeholder)}">${E(text)}</textarea>`:
+      if (area&&value&&typeof value==="object"&&!Array.isArray(value)) return this._mappingEditor(key,label,value);
+      const text=value??"";
+      return `<label>${E(label)}${area?`<textarea data-field="${key}" placeholder="${E(placeholder)}">\n${E(text)}</textarea>`:
         `<input type="text" data-field="${key}" value="${E(text)}" placeholder="${E(placeholder)}">`}</label>`;
+    }
+    _mappingEditor(field,label,mapping) {
+      const t=this._t.bind(this);
+      return `<fieldset class="editor-panel" data-mapping="${field}"><legend>${E(label)}</legend>${Object.entries(mapping).map(([key,value],i)=>
+        `<div class="editor-panel" data-mapping-row="${i}"><div class="columns">
+          <label>${t("Clé","Key")}<textarea rows="1" data-map-field="${field}" data-map-index="${i}" data-map-part="key">\n${E(key)}</textarea></label>
+          <label>${t("Valeur","Value")}<textarea rows="1" data-map-field="${field}" data-map-index="${i}" data-map-part="value">\n${E(value)}</textarea></label>
+        </div><button type="button" data-map-remove="${field}" data-map-index="${i}">${t("Supprimer cette entrée","Remove this entry")}</button></div>`).join("")}
+        <button type="button" data-map-add="${field}">${t("Ajouter une entrée","Add an entry")}</button></fieldset>`;
+    }
+    _bindMappings() {
+      for (const group of this.shadowRoot.querySelectorAll("[data-mapping]")) {
+        const field=group.dataset.mapping;
+        const keys=Object.keys(this._raw[field]);
+        for (const row of group.querySelectorAll("[data-mapping-row]")) {
+          let key=keys[Number(row.dataset.mappingRow)];
+          const keyInput=row.querySelector('[data-map-part="key"]'), valueInput=row.querySelector('[data-map-part="value"]');
+          keyInput.addEventListener("input",()=>keyInput.setCustomValidity(""));
+          keyInput.addEventListener("change",()=>{
+            if (this._rendering || keyInput.value===keyInput.defaultValue) return;
+            const next=keyInput.value, entries=Object.entries(this._raw[field]);
+            if (next!==key&&Object.hasOwn(this._raw[field],next)) {
+              keyInput.setCustomValidity(this._t("Cette clé existe déjà.","This key already exists."));
+              keyInput.reportValidity();
+              return;
+            }
+            this._edit({[field]:Object.fromEntries(entries.map(([k,v])=>[k===key?next:k,v]))},undefined,false);
+            key=next;
+            keyInput.defaultValue=next;
+          });
+          valueInput.addEventListener("change",()=>{
+            if (this._rendering || valueInput.value===valueInput.defaultValue) return;
+            this._edit({[field]:{...this._raw[field],[key]:valueInput.value}},undefined,false);
+            valueInput.defaultValue=valueInput.value;
+          });
+          row.querySelector("[data-map-remove]").addEventListener("click",()=>{
+            const next={...this._raw[field]}; delete next[key];
+            this._edit({[field]:next},`[data-map-add="${field}"]`);
+          });
+        }
+        group.querySelector("[data-map-add]").addEventListener("click",()=>{
+          const mapping=this._raw[field], label=this._t("Nouvelle clé","New key");
+          let key=label, suffix=1;
+          while (Object.hasOwn(mapping,key)) key=`${label} ${++suffix}`;
+          const next={...mapping,[key]:""};
+          this._edit({[field]:next},`[data-map-field="${field}"][data-map-index="${Object.keys(next).indexOf(key)}"][data-map-part="key"]`);
+        });
+      }
     }
     _sourceFields(individual) {
       const c=this._config,t=this._t.bind(this);
@@ -2431,7 +2508,7 @@
         server:["selected_server",t("Serveur multimédia","Media server"),servers,t("Affiche une lecture de ce serveur selon les filtres et le tri.","Shows a stream from this server using the filters and sort order.")],
         stream:["stream_id",t("Session précise","Specific session"),sessionChoices,t("Suit uniquement cette session, sans remplacement si elle se termine ou est exclue.","Follows only this session, without replacement if it ends or is excluded.")],
       };
-      const target=individual?targets[c.selection]:null;
+      const target=individual&&Object.hasOwn(targets,c.selection)?targets[c.selection]:null;
       const selection=individual?this._select("selection",t("Quelle lecture afficher ?","Which stream to display?"),[
         ["recent",t("Choisir automatiquement une lecture","Choose a stream automatically")],["account",t("Suivre un compte utilisateur","Follow a user account")],
         ["server",t("Suivre un serveur multimédia","Follow a media server")],["stream",t("Afficher une session précise","Show a specific session")]])+
@@ -2579,15 +2656,19 @@
         const name=el.dataset.field;
         if (el.tagName==="SELECT") el.value=String(c[name]??"");
         el.addEventListener("change",()=>{
-          if (el.type==="radio"&&!el.checked) return;
+          if (this._rendering || el.type==="radio"&&!el.checked) return;
           if (el.hasAttribute("data-hex")&&!optionalColor(el.value)) { el.reportValidity(); return; }
           if (el.type==="number"&&(!el.value||!el.checkValidity())) { el.reportValidity(); return; }
           const value=el.type==="checkbox" ? el.checked :
             (el.type==="number" || el.type==="range") ? Number(el.value) : el.value;
-          const mapping=el.tagName==="TEXTAREA" && c[name] && typeof c[name]==="object";
           // A blur-driven change must not replace the next click's target.
           const redraw=!(["text","number","range","textarea"].includes(el.type));
-          this._edit({[name]:mapping?asMapping(value):value},undefined,redraw);
+          const patch={[name]:value};
+          // Introducing the first modern key disables the legacy all-on
+          // fallback. Materialize only the other effective values then.
+          if (HEADER_TRANSCODE_FIELDS.includes(name)&&legacyTranscodes(this._raw))
+            for (const key of HEADER_TRANSCODE_FIELDS) if (key!==name) patch[key]=this._config[key];
+          this._edit(patch,undefined,redraw);
           if (el.hasAttribute("data-hex")) this._updateLocalSamples(el,value);
         });
         if (el.type === "range") el.addEventListener("input", () => {
@@ -2595,6 +2676,7 @@
           if (output) output.textContent = `${el.value} ${name === "stream_overlay" ? "%" : "px"}`;
         });
       });
+      this._bindMappings();
       this.shadowRoot.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>{
         if (button.getAttribute("aria-disabled")==="true") return;
         const previous=this._page, page=button.dataset.page;
@@ -2627,11 +2709,18 @@
         this._edit({technical_badge_visibility:{...this._raw.technical_badge_visibility,[input.dataset.techVisible]:input.checked}});
       }));
       this.shadowRoot.querySelectorAll("[data-media-type]").forEach(input => input.addEventListener("change",() => {
-        const selected = new Set(selectedMediaTypes(this._config));
         const type = input.dataset.mediaType;
-        if (input.checked) selected.add(type);
-        else selected.delete(type);
-        this._edit({filter_media_types:MEDIA_TYPES.filter(value => selected.has(value))});
+        const raw=this._raw.filter_media_types;
+        let next=Array.isArray(raw)?raw:[];
+        // An absent/invalid filter, including a historical unknown-only list,
+        // effectively starts with all types selected.
+        if (!this._config.filter_media_types) next=[...next,...MEDIA_TYPES];
+        next=input.checked?(next.includes(type)?next:[...next,type]):next.filter(value=>value!==type);
+        const patch={filter_media_types:next};
+        // Keep unknown values without confusing an explicit empty selection
+        // with the old unknown-only YAML fallback.
+        if (next.length&&!MEDIA_TYPES.some(key=>next.includes(key))) patch.filter_media_types_explicit=true;
+        this._edit(patch);
       }));
       for (const kind of ["field","badge"]) {
         const attr = `data-music-${kind}`, setting = `music_${kind}_visibility`;
@@ -2643,6 +2732,7 @@
       this.shadowRoot.querySelectorAll("[data-tech-color]").forEach(input => {
         const key = input.dataset.techColor;
         input.addEventListener("change",() => {
+          if (this._rendering) return;
           const color = optionalColor(input.value);
           if (!color) { input.reportValidity(); return; }
           this._edit({technical_badge_custom_colors:{...this._raw.technical_badge_custom_colors,[key]:color}},undefined,input.type!=="text");
@@ -2674,6 +2764,7 @@
         const metric = input.dataset.metricSetting !== undefined;
         const field = metric ? input.dataset.metricSetting : input.dataset.badgeSetting;
         input.addEventListener("change", () => {
+          if (this._rendering) return;
           if (input.hasAttribute("data-hex")&&!optionalColor(input.value)) { input.reportValidity(); return; }
           const value=input.type==="checkbox"?input.checked:input.value;
           const update = row => {

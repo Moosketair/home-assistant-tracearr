@@ -88,6 +88,14 @@ test('6C.5 media filters distinguish all, empty, invalid and every public catego
   assert.equal(card._streamSummary(visible).total,6);
   assert.match(card._header(visible),/6 flux/);
 });
+
+test('6E.5.1 preserves the unknown-only fallback except after an explicit exclusion', () => {
+  const card=new Card();
+  assert.equal(filterIds(card,{filter_media_types:["future_type"]}).length,mixedFilters.length);
+  assert.deepEqual(filterIds(card,{filter_media_types:["future_type"],filter_media_types_explicit:true}),[]);
+  assert.deepEqual(filterIds(card,{filter_media_types:["future_type","track"],filter_media_types_explicit:true}),["song"]);
+  assert.equal(filterIds(card,{filter_media_types_explicit:true}).length,mixedFilters.length);
+});
 test('6C.5 individual automatic and explicit selection respect media filters without replacing a target', () => {
   const card = new (classes.get('tracearr-stream-card'))();
   const filter_media_types = ['track'];
