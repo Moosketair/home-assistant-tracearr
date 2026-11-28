@@ -508,9 +508,9 @@
     .stream-indicator.tech-status { display:inline-flex; width:auto; height:auto; padding:2px 3px; color:var(--tech-color); }
     .stream-indicator.tech-status svg { width:15px; height:15px; }
     .tech-status:not(.tech-cinema *) { color:var(--tech-status-ink,var(--tech-color)); }
-    .tech-status.direct { --tech-status-ink:#087a47; }
-    .tech-status.transcode { --tech-status-ink:#a34e10; }
-    .tech-status.unknown { --tech-status-ink:#626262; }
+    :where(.tech-classic,.tech-minimal,.tech-technical) .tech-status.direct { --tech-status-ink:#087a47; }
+    :where(.tech-classic,.tech-minimal,.tech-technical) .tech-status.transcode { --tech-status-ink:#a34e10; }
+    :where(.tech-classic,.tech-minimal,.tech-technical) .tech-status.unknown { --tech-status-ink:#626262; }
     :host([data-tech-dark]) .tech-status,.surface-blur .tech-status { --tech-status-ink:var(--tech-color); }
     @media (prefers-color-scheme:dark) {
       :host(:not([data-tech-light])) .tech-status { --tech-status-ink:var(--tech-color); }
@@ -2668,6 +2668,7 @@
           // fallback. Materialize only the other effective values then.
           if (HEADER_TRANSCODE_FIELDS.includes(name)&&legacyTranscodes(this._raw))
             for (const key of HEADER_TRANSCODE_FIELDS) if (key!==name) patch[key]=this._config[key];
+          if (!redraw) el.defaultValue=el.value;
           this._edit(patch,undefined,redraw);
           if (el.hasAttribute("data-hex")) this._updateLocalSamples(el,value);
         });
@@ -2735,6 +2736,7 @@
           if (this._rendering) return;
           const color = optionalColor(input.value);
           if (!color) { input.reportValidity(); return; }
+          if (input.type==="text") input.defaultValue=input.value;
           this._edit({technical_badge_custom_colors:{...this._raw.technical_badge_custom_colors,[key]:color}},undefined,input.type!=="text");
           if (input.type==="text") this._updateLocalSamples(input,color);
         });
@@ -2758,6 +2760,8 @@
         });
       });
       this.shadowRoot.querySelectorAll("[data-entity-fallback]").forEach(input=>input.addEventListener("change",()=>{
+        if (this._rendering) return;
+        input.defaultValue=input.value;
         this._editEntity(Number(input.dataset.entityFallback),row=>({...row,entity:input.value.trim()}),false);
       }));
       this.shadowRoot.querySelectorAll("[data-metric-setting],[data-badge-setting]").forEach(input => {
@@ -2767,6 +2771,8 @@
           if (this._rendering) return;
           if (input.hasAttribute("data-hex")&&!optionalColor(input.value)) { input.reportValidity(); return; }
           const value=input.type==="checkbox"?input.checked:input.value;
+          const redraw=!["text","number"].includes(input.type);
+          if (!redraw) input.defaultValue=input.value;
           const update = row => {
             const next = {...row};
             if (field==="normal_mode") {
@@ -2787,8 +2793,8 @@
             if (!HEADER_FIELDS.includes(key)) return;
             const settings = {...this._raw.header_metric_settings};
             settings[key] = update(settings[key]);
-            this._edit({header_metric_settings:settings},undefined,!["text","number"].includes(input.type));
-          } else this._editEntity(Number(input.dataset.badgeIndex),update,!["text","number"].includes(input.type));
+            this._edit({header_metric_settings:settings},undefined,redraw);
+          } else this._editEntity(Number(input.dataset.badgeIndex),update,redraw);
           if (input.hasAttribute("data-hex")) this._updateLocalSamples(input,value);
         });
       });

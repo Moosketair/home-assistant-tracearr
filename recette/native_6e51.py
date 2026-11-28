@@ -1,5 +1,6 @@
 """Targeted 6E.5.1 real Lovelace follow-up using the independent isolated bench."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -19,26 +20,70 @@ def run(audit, which, out, ref, picker_only):
     ref = subprocess.check_output(["git","rev-parse",f"{ref}^{{commit}}"],cwd=n.ROOT,text=True).strip()
     n.CANDIDATE = ref
     install = n.install_cases
+    call = n.call
 
     def seed(page):
-        install(page)
-        cfg = n.call(page, "lovelace/config", url_path="lovelace")
-        cards = cfg["views"][1]["sections"][0]["cards"]
-        cards[0].update(aliases=ALIASES, filter_media_types=RAW)
-        cards.append({"type": "tile", "entity": "sensor.recette"})
-        n.call(page, "lovelace/config/save", url_path="lovelace", config=cfg)
+        def seed_call(page, command, **kwargs):
+            if command=="lovelace/config/save":
+                cards=kwargs["config"]["views"][1]["sections"][0]["cards"]
+                cards[0].update(aliases=ALIASES,filter_media_types=RAW)
+                if picker_only:
+                    cards.append({"type": "tile", "entity": "sensor.recette"})
+            return call(page,command,**kwargs)
+        n.call=seed_call
+        try:
+            install(page)
+        finally:
+            n.call=call
 
     n.install_cases = seed
 
     def focused(page, proof, events):
+        def equal(stage, actual, expected):
+            if actual != expected:
+                if isinstance(actual, dict) and isinstance(expected, dict):
+                    actual, expected = (
+                        {k: cfg.get(k) for k in actual.keys() | expected.keys() if k not in actual or k not in expected or actual[k] != expected[k]}
+                        for cfg in (actual, expected)
+                    )
+                raise AssertionError(f"{stage}: actual={actual!r}, expected={expected!r}")
+
+        def activate(element):
+            # Trigger controls without Playwright's automatic scroll/focus,
+            # which can dismiss the minimal dashboard's overlay.
+            element.evaluate("e=>e.click()")
+
+        def go(form, key):
+            activate(form.locator(f'[data-page="{key}"]'))
+
+        def closed():
+            n.expect(n.dialog_for(page).locator("ha-dialog[open]")).to_have_count(0)
+
+        def open_tracearr():
+            closed()
+            return n.edit(page, 0)
+
         def snapshot():
             return n.saved(page, 1)[0]
 
         def yaml_state(dialog):
-            n.yaml_toggle(dialog).click()
+            toggle = n.yaml_toggle(dialog)
+            if which == "min":
+                activate(toggle)
+            else:
+                toggle.click()
             raw = n.ystate(dialog)
-            n.yaml_toggle(dialog).click()
+            if which == "min":
+                activate(toggle)
+            else:
+                toggle.click()
             return raw
+
+        def save(dialog):
+            button=dialog.locator("ha-dialog-footer ha-button[slot=primaryAction], div[slot=primaryAction] mwc-button:not([dialogInitialFocus])").first
+            activate(button)
+            closed()
+            n.expect(page.get_by_text("Enregistré avec succès", exact=True).first).to_be_visible()
 
         initial = snapshot()
         if picker_only:
@@ -46,78 +91,85 @@ def run(audit, which, out, ref, picker_only):
                 return page.evaluate("Boolean(customElements.get('ha-entity-picker'))")
 
             def picker():
-                dialog, form = n.edit(page, 0)
+                # Measure HA registration on the actual HA page independent
+                # of opening/closing Tracearr's dialog while the tile editor
+                # bootstraps the native picker.
+                page.evaluate("""c=>{
+                    document.querySelector('#tracearr-picker-probe')?.remove();
+                    const e=document.createElement('tracearr-card-editor');e.id='tracearr-picker-probe';
+                    e.hass=document.querySelector('home-assistant').hass;
+                    e.setConfig(c);document.body.append(e);
+                }""", initial)
+                form=page.locator("#tracearr-picker-probe")
                 if ref != STABLE:
-                    n.go(form, "header")
-                    form.locator('[data-badge-detail="entity:audit-stable"]').press("Enter")
+                    go(form, "header")
+                    activate(form.locator('[data-badge-detail="entity:audit-stable"]'))
                 else:
-                    form.locator('[data-subdetail="entities"] summary').click()
-                    form.locator('[data-subdetail="entity-audit-stable"] summary').click()
+                    for selector in ('[data-section="header"]', '[data-subdetail="entities"]', '[data-subdetail="entity-audit-stable"]'):
+                        activate(form.locator(f"{selector} > summary"))
                 element = form.locator("ha-entity-picker")
-                return dialog, form, {
+                if is_defined():
+                    n.expect(element.locator("ha-generic-picker, ha-combo-box, ha-combo-box-light").first).to_be_attached()
+                return form, {
                     "defined": is_defined(),
-                    "visible": element.is_visible() and element.evaluate("e=>!!e.shadowRoot"),
+                    "rendered": element.evaluate("e=>!!e.shadowRoot?.firstElementChild"),
                     "manual": form.locator("[data-entity-fallback]").is_visible(),
                 }
 
-            dialog, form, cold = picker()
+            form, cold = picker()
+            equal("cold picker", cold, {"defined": False, "rendered": False, "manual": ref != STABLE})
             if cold["manual"]:
                 field = form.locator("[data-entity-fallback]")
-                field.fill("sensor.recette_alt")
-                field.press("Tab")
+                field.evaluate("""e=>{e.value='sensor.recette_alt'; e.dispatchEvent(new Event('change',{bubbles:true}));}""")
                 assert events()[-1]["header_entity_badges"][0]["entity"] == "sensor.recette_alt"
                 assert events()[-1]["header_entity_badges"][0]["id"] == "audit-stable"
-            n.close(dialog)
             page.locator("hui-card-edit-mode .control[tabindex='0']").nth(3).press("Enter")
             native = n.dialog_for(page)
             native.locator(".element-editor").first.wait_for()
             page.wait_for_function("Boolean(customElements.get('ha-entity-picker'))")
-            native.locator("mwc-button[dialogInitialFocus], ha-dialog-footer ha-button[slot=secondaryAction]:not(.gui-mode-button)").first.click()
-            dialog, _, warm = picker()
-            n.close(dialog)
-            assert warm == {"defined": True, "visible": True, "manual": False}, warm
-            return {"cold": cold, "after_opening_native_tile": warm}
+            _, warm = picker()
+            assert warm == {"defined": True, "rendered": True, "manual": False}, {"cold": cold,"warm": warm}
+            return {"cold": cold, "after_opening_native_tile": warm, "manual_edit_preserves_id": cold["manual"] or None}
 
-        dialog, form = n.edit(page, 0)
-        form.locator("[data-media-type=movie]").uncheck()
+        dialog, form = open_tracearr()
+        activate(form.locator("[data-media-type=movie]"))
         media = ["track", "future_type", "episode", "other"]
-        assert events()[-1]["filter_media_types"] == media
-        assert yaml_state(dialog) == {**initial, "filter_media_types": media}
-        n.save(dialog)
-        assert snapshot() == {**initial, "filter_media_types": media}
+        equal("P1-01 event", events()[-1]["filter_media_types"], media)
+        equal("P1-01 YAML", yaml_state(dialog), {**initial, "filter_media_types": media})
+        save(dialog)
+        equal("P1-01 stored", snapshot(), {**initial, "filter_media_types": media})
 
-        dialog, form = n.edit(page, 0)
-        n.go(form, "viewer")
+        dialog, form = open_tracearr()
+        go(form, "viewer")
         alias = form.locator('[data-map-field=aliases][data-map-index="1"][data-map-part=value]')
-        alias.fill("Nom= Studio")
-        alias.press("Tab")
+        alias.evaluate("""e=>{e.value='Nom= Studio'; e.dispatchEvent(new Event('change',{bubbles:true}));}""")
         aliases = {**ALIASES, "Camille": "Nom= Studio"}
-        assert events()[-1]["aliases"] == aliases
-        assert yaml_state(dialog)["aliases"] == aliases
-        n.save(dialog)
-        assert snapshot() == {**initial, "filter_media_types": media, "aliases": aliases}
+        equal("P1-02 event", events()[-1]["aliases"], aliases)
+        equal("P1-02 YAML", yaml_state(dialog)["aliases"], aliases)
+        save(dialog)
+        equal("P1-02 stored", snapshot(), {**initial, "filter_media_types": media, "aliases": aliases})
 
-        dialog, form = n.edit(page, 0)
-        n.go(form, "header")
+        dialog, form = open_tracearr()
+        go(form, "header")
         boxes = [form.locator(f"[data-field={key}]") for key in METRICS]
-        assert all(box.is_checked() for box in boxes)
-        boxes[0].press("Space")
+        equal("P1-03 initial", [box.is_checked() for box in boxes], [True] * 4)
+        activate(boxes[0])
         effective = [False, True, True, True]
-        assert [box.is_checked() for box in boxes] == effective
+        equal("P1-03 after click", [box.is_checked() for box in boxes], effective)
         expected = {**initial, "filter_media_types": media, "aliases": aliases, **dict(zip(METRICS, effective))}
-        assert events()[-1] == expected and yaml_state(dialog) == expected
-        n.save(dialog)
-        assert snapshot() == expected
-        dialog, form = n.edit(page, 0)
-        n.go(form, "header")
-        assert [box.is_checked() for box in boxes] == effective
+        equal("P1-03 event", events()[-1], expected)
+        equal("P1-03 YAML", yaml_state(dialog), expected)
+        save(dialog)
+        equal("P1-03 stored", snapshot(), expected)
+        dialog, form = open_tracearr()
+        go(form, "header")
+        equal("P1-03 reopened", [box.is_checked() for box in boxes], effective)
         n.close(dialog)
         return {"filter": media, "aliases": aliases, "metrics": effective, "saved_and_reopened": True}
 
     n.native_filter = focused
     n.create = lambda *_: {"scope": "not replayed"}
     n.run(which, out, focused=True)
-    import json
     result = json.loads((audit / out / "preuves/results.json").read_text())
     assert "limite" not in result["native_filter_probe"] and result["after_reload_equal"], result
 

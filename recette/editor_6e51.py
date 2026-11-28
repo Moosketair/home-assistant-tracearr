@@ -19,7 +19,7 @@ def run(browser):
     events = lambda: page.evaluate("events")
 
     def load(config):
-        if not form.count():
+        if not form.count() or page.evaluate("card.localName") != config["type"].removeprefix("custom:"):
             mount(page, config=config)
         page.evaluate("""c=>{editor._page='home'; editor.setConfig(c); editor.render(); card.setConfig(c); window.events=[];}""", config)
 
@@ -103,6 +103,11 @@ def run(browser):
     leave(map_input("network_locations", 1), "local")
     current["network_locations"]["Camille"] = "local"
     emitted(current)
+    loc('[data-map-add="network_locations"]').click()
+    with_new = {**current, "network_locations": {**current["network_locations"], "Nouvelle clé": ""}}
+    emitted(with_new)
+    loc('[data-map-remove="network_locations"][data-map-index="2"]').click()
+    emitted(current)
     raw = "\n  a=b=Alias historique  \nCamille=Camille\n# ligne conservée\nplex:Élodie=été=x"
     load({"type": TYPE, **OTHER, "aliases": raw})
     loc("[data-page=viewer]").click()
@@ -128,6 +133,10 @@ def run(browser):
                 loc("[data-page=header]").click()
                 assert not events()
                 assert [loc(f"[data-field={k}]").is_checked() for k in METRICS] == list(states.values())
+                active = lambda: page.evaluate(
+                    """keys=>keys.map(k=>!!card.shadowRoot.querySelector(`[data-badge="${k.slice(12)}"]`))""", METRICS
+                )
+                assert active() == list(states.values())
                 expected = {**initial, **(states if inherited else {})}
                 for value in (not states[target], states[target]):
                     loc(f"[data-field={target}]").set_checked(value)
@@ -135,6 +144,7 @@ def run(browser):
                     emitted(expected)
                     wanted = {**states, target: value}
                     assert page.evaluate("(keys)=>keys.map(k=>card._config[k])", METRICS) == list(wanted.values())
+                    assert active() == list(wanted.values())
                     load(expected)
                     loc("[data-page=header]").click()
                     assert [loc(f"[data-field={k}]").is_checked() for k in METRICS] == list(wanted.values())
@@ -156,6 +166,11 @@ def run(browser):
         assert field.evaluate("el=>[el.selectionStart,el.selectionEnd]") == [2, 6]
     field.press("Tab")
     emitted({"type": TYPE, "title": "Brouillon sans blur"})
+    assert len(events()) == 1
+    field.focus()
+    page.evaluate("editor.hass={...hassFixture,language:'fr'}")
+    field.press("Tab")
+    assert len(events()) == 1
     for selection in ("constructor", "toString", "__proto__", "unsupported"):
         c = {"type": TYPES[1], "selection": selection}
         load(c)
@@ -164,8 +179,10 @@ def run(browser):
         emitted({**c, "selection": "recent"})
 
     page.evaluate("""()=>{window.statusFixture={id:'status',video_decision:'directplay',audio_decision:'transcode'};
-      window.iconSamples=(style)=>{const c=card._config;
+      window.iconSamples=({style,dark})=>{const c=card._config;
         card.setConfig({badge_harmonization:true,badge_styles:{common:style},show_poster:false,show_avatar:false});
+        card.toggleAttribute('data-tech-dark',dark);
+        card.style.setProperty('--card-background-color',dark?'#252e3b':'#fff');
         const probe=document.createElement('div'); probe.innerHTML=card._streamCard({},statusFixture);
         card.shadowRoot.append(probe);
         const luminance=rgb=>rgb.match(/\\d+/g).map(x=>{
@@ -179,7 +196,8 @@ def run(browser):
         probe.remove();card._config=c;return values;};
     }""")
     for style in ("classic", "minimal", "technical"):
-        assert min(page.evaluate("style=>iconSamples(style)", style)) >= 3
+        for dark in (False, True):
+            assert min(page.evaluate("iconSamples", {"style": style, "dark": dark})) >= 3
     assert not errors, errors
     page.close()
     print("OK: P1-01/02/03, mappings siblings, P2-04/05/06; emitted YAML, reopening and rendered resolution.")
