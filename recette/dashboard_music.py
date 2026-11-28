@@ -63,10 +63,20 @@ def simulator(images):
         if request.host != f"127.0.0.1:{PORT}" or request.headers.get("Origin"):
             raise web.HTTPForbidden()
         name = request.match_info["action"]
-        if name not in {"empty", "track", "mixed", "music-pause", "music-play", "next-track", "convert-pause"}:
+        if name not in {"empty", "track", "mixed", "music-pause", "music-play", "next-track", "convert-pause", "audio-6e6b"}:
             return await action(request)
         if name == "empty":
             reset()
+        elif name == "audio-6e6b":
+            reset()
+            for sid, media, codec, details in (
+                ("opus-film", "movie", "opus", {}),
+                ("atmos-episode", "episode", "truehd", {"atmos": True}),
+                ("opus-track", "track", "opus", {}),
+            ):
+                sim.change("started", sid, server=1, media_type=media, media_title=sid,
+                           audio_decision="directplay", is_transcode=False, video_decision="directplay",
+                           source_audio_codec=codec, stream_audio_codec=codec, source_audio_details=details)
         elif name == "track":
             reset()
             sim.change("started", "direct", username="alice", media_type="track", media_title="Signal direct",

@@ -497,6 +497,46 @@ const atmosphere = {
 const badges = html => Object.fromEntries([...html.matchAll(/data-tech="([^"]+)"[^>]+>(.*?)(?=<span class="tech-badge|<\/div>|$)/g)]
   .map(([,key,body])=>[key,[...body.matchAll(/<strong>(.*?)<\/strong>/g)].map(([,label])=>label)]));
 
+for (const media_type of ['movie','episode','track']) {
+  test(`6E.6.B strict audio visibility and known outputs in ${media_type}`, () => {
+    const scope=media_type==='track'?'music':'video';
+    const visibility=scope==='music'?'music_badge_visibility':'technical_badge_visibility';
+    const panel=(fixture,mode,format,codec,strict=true)=>technicalPanel({
+      badge_harmonization:true,technical_badge_style:'premium',technical_transcode_mode:mode,
+      audio_separation:{[scope]:strict},
+      [visibility]:{audio_format:format,audio_codec:codec,container:true},
+    },{media_type,server_type:'jellyfin',transcode_info:{sourceContainer:'FLAC'},...fixture});
+    const opts=['destination','source_to_destination',undefined];
+    const direct=(source_audio_codec,profile)=>({source_audio_codec,source_audio_details:{profile},audio_decision:'directplay'});
+    for (const [codecIn,profile,formatText,codecText] of [
+      ['opus',null,null,'OPUS'],['aac',null,null,'AAC'],['flac',null,null,'FLAC'],
+      ['truehd','Dolby Atmos','ATMOS','TRUEHD'],['eac3','Atmos','ATMOS','E-AC-3'],
+      ['dts-hd ma','DTS:X','DTS:X','DTS-HD MA'],['DTS:X','DTS:X','DTS:X',null],
+      [null,'DTS:X','DTS:X',null],[null,null,null,null],['aac','Stereo',null,'AAC'],
+    ]) for (const mode of opts) for (const format of [true,false]) for (const codec of [true,false]) {
+      const result=badges(panel(direct(codecIn,profile),mode,format,codec));
+      assert.deepEqual(result.audio_format,format&&formatText?[formatText]:undefined);
+      assert.deepEqual(result.audio_codec,codec&&codecText?[codecText]:undefined);
+      assert.deepEqual(result.container,['FLAC']);
+    }
+    const conversion={...direct('truehd','Atmos'),is_transcode:true,audio_decision:'transcode',stream_audio_codec:'aac'};
+    for (const mode of opts.slice(0,2)) for (const format of [true,false]) for (const codec of [true,false]) {
+      const compare=mode==='source_to_destination';
+      const html=panel(conversion,mode,format,codec), result=badges(html);
+      assert.deepEqual(result.audio_format,compare&&format?(codec?['ATMOS']:['ATMOS','AAC']):undefined);
+      assert.deepEqual(result.audio_codec,codec?(compare?['TRUEHD','AAC']:['AAC']):undefined);
+      assert.equal((html.match(/class="tech-conversion"/g)||[]).length,compare&&(format||codec)?1:0);
+    }
+    const unknown={...conversion,stream_audio_codec:'truehd'};
+    assert.deepEqual(badges(panel(unknown,'source_to_destination',true,true)).audio_format,['ATMOS']);
+    assert.deepEqual(badges(panel(unknown,'source_to_destination',true,true)).audio_codec,['TRUEHD']);
+    assert.match(panel(unknown,'source_to_destination',true,true),/destination inconnue/);
+    assert.equal(badges(panel(unknown,'destination',true,true)).audio_codec,undefined);
+    assert.deepEqual(badges(panel(direct('opus'),undefined,true,false,false)).audio_format,['OPUS']);
+    assert.equal(badges(panel(direct('opus'),undefined,true,false)).audio_format,undefined);
+  });
+}
+
 for (const style of ['classic','premium','cinema','minimal','technical']) {
   test(`6D.4 ${style}: audio visibility, grouping and unchanged video`, () => {
     for (const type of ['tracearr-streams-card','tracearr-stream-card']) {
@@ -755,7 +795,7 @@ test('6B preview and both cards use identical badge markup from the saved config
   editor.setConfig({...config,technical_transcode_mode:'destination'});
   assert.doesNotMatch(editor._technicalPreview(),/data-tech="(?:hdr|audio_codec)"|>ATMOS<\/strong>/);
   assert.deepEqual(badges(editor._technicalPreview()).audio_format,['AAC']);
-  assert.match(editorPage(editor,"details"),/Audio format shows the specific format/);
+  assert.match(editorPage(editor,"details"),/Audio format: a specific format/);
   editor.setConfig({...config,technical_badge_style:'classic'});
   assert.doesNotMatch(editorPage(editor,"styles"),/data-field="technical_badge_colors"/);
   assert.equal(editor._config.technical_badge_custom_colors['1080p'],'#aabbcc');
@@ -2280,7 +2320,7 @@ test('editor renders the same advanced style and alignment controls for both car
     }
     assert.match(html,/data-metric-setting="align" data-metric-key="video"[\s\S]*?value="center" selected/);
     assert.match(editorPage(editor,"header",{_badgeDetail:"entity:requests"}),/data-badge-setting="align" data-badge-index="0"[\s\S]*?value="right" selected/);
-    assert.match(html,/data-metric-setting="zero_custom_color" data-metric-key="video" value="#102030"/);
+    assert.match(html,/data-metric-setting="zero_custom_color" data-metric-key="video"[^>]* value="#102030"/);
     assert.match(html,/data-metric-setting="blink_seconds" data-metric-key="video" value="1.5"/);
     assert.match(html,/data-field="header_show_video"/);
     assert.match(html,/data-order="header_badge_order"/);
