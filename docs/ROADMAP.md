@@ -31,10 +31,10 @@ La priorité d’un lot n’est pas une promesse de publication. Garder les issu
 
 1. **6E.1 terminé** : audit ergonomique et fonctionnel, en lecture seule sur `v0.1.19`.
 2. **6E.2 discuté et validé par le mainteneur** : accueil court et sous-pages, champs conditionnels, ordre et visibilité combinés, harmonisation facultative des trois familles de badges.
-3. **6E.3** : [cahier des charges](CAHIER_DES_CHARGES_6E.md) et [prototype autonome avec captures](../recette/prototypes/6e/README.md), soumis à validation visuelle. Pas de code distribué modifié.
+3. **6E.3.B** : après essai de la première maquette (`f4ee102`), [cahier des charges consolidé](CAHIER_DES_CHARGES_6E.md) et [prototype révisé avec captures](../recette/prototypes/6e/README.md), soumis à validation visuelle. Pas de code distribué modifié.
 4. **6E.4 non autorisé à ce stade** : développement seulement après validation explicite des maquettes, puis recette des configurations existantes et du véritable éditeur Home Assistant.
 
-La recherche de réglages reste facultative. La demande amont relative aux pochettes musicales carrées est annoncée comme soumise par le mainteneur (lien à consigner, non bloquant). Le lot musical 6C et ses réserves restent distincts.
+La recherche de réglages est reportée jusqu’à évaluation de la nouvelle organisation. La demande amont relative aux pochettes musicales carrées est annoncée comme soumise par le mainteneur (lien à consigner, non bloquant). Le lot musical 6C et ses réserves restent distincts.
 
 ### Lot 6A — Affichage en pause et couleurs des badges
 

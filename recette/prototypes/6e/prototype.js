@@ -3,7 +3,8 @@
 const $ = id => document.getElementById(id);
 const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 let lang = "fr", theme = "light", kind = "group", page = "home", scenario = "mixed", decision = "mixed", slide = 0;
-let editing = "", styleTarget = "all", drag = null, timer;
+let editing = "", styleTarget = "tech", drag = null, timer;
+let profile = "new", availability = "both", metadataType = "movie", footerType = "video";
 const t = (fr,en) => lang === "fr" ? fr : en;
 const tr = pair => t(...pair);
 const media = {movie:["Films","Movies"],episode:["Séries","TV shows"],track:["Musique","Music"],other:["Autres médias","Other media"]};
@@ -11,8 +12,9 @@ const movies = {title:["Titre","Title"],year:["Année","Year"]};
 const series = {series:["Titre de la série","Show title"],season:["Saison","Season"],episode_number:["Numéro d’épisode","Episode number"],episode:["Nom de l’épisode","Episode title"],year:["Année fournie par Tracearr","Year reported by Tracearr"]};
 const music = {title:["Titre du morceau","Track title"],artist:["Artiste","Artist"],album:["Album","Album"],year:["Année","Year"],track_number:["Numéro de piste","Track number"],disc_number:["Numéro de disque","Disc number"]};
 const tech = {resolution:["Résolution","Resolution"],hdr:["Plage dynamique (HDR / SDR)","Dynamic range (HDR / SDR)"],video_codec:["Codec vidéo","Video codec"],audio_format:["Format audio","Audio format"],audio_codec:["Codec audio","Audio codec"],channels:["Canaux audio","Audio channels"],container:["Conteneur","Container"],bitrate:["Débit du flux","Stream bitrate"]};
-const audio = Object.fromEntries(["audio_format","audio_codec","sample_rate","channels","audio_bitrate","container"].map(k=>[k,tech[k] || (k==="sample_rate"?["Fréquence d’échantillonnage","Sample rate"]:["Débit audio détaillé","Detailed audio bitrate"])]));
+const audio = Object.fromEntries(["audio_format","audio_codec","sample_rate","channels","audio_bitrate","container","bitrate"].map(k=>[k,tech[k] || (k==="sample_rate"?["Fréquence d’échantillonnage","Sample rate"]:["Débit audio détaillé","Detailed audio bitrate"])]));
 const footer = {health:["Alerte serveur hors ligne","Server offline warning"],server:["Serveur","Server"],device:["Appareil / lecteur","Device / player"],quality:tech.resolution,bitrate:tech.bitrate,codecs:["Codecs","Codecs"]};
+const technicalSlots = ["quality","bitrate","codecs"];
 const metrics = {streams:["Nombre de flux","Stream count"],bandwidth:["Débit total","Total bitrate"],direct:["Lectures directes","Direct plays"],paused:["Lectures en pause","Paused streams"],video:["Transcodage vidéo seul","Video-only transcodes"],audio:["Transcodage audio seul","Audio-only transcodes"],both:["Transcodage vidéo + audio","Video and audio transcodes"],transcodes_total:["Total des transcodages","Total transcodes"],server_counts:["Flux par serveur","Streams per server"]};
 const styles = {classic:["Classique","Classic"],premium:["Premium","Premium"],cinema:["Cinéma","Cinema"],minimal:["Minimaliste","Minimalist"],technical:["Technique","Technical"]};
 const families = {header:["En-tête","Header"],tech:["Badges techniques","Technical badges"],indicator:["Indicateurs direct / transcodage","Direct play / transcode indicators"]};
@@ -20,14 +22,15 @@ const pages = {
   filters:["Lectures et filtres","Streams and filters","Serveur, utilisateur et tri","Server, user and sorting"],
   appearance:["Apparence","Appearance","Illustrations, fond et taille","Artwork, surface and sizing"],
   header:["En-tête","Header","Statistiques et entités HA","Stats and HA entities"],
-  info:["Informations de lecture","Playback information","Progression et panneau","Progress and panel"],
-  video:["Films et séries","Movies and TV","Titres, saisons et badges","Titles, seasons and badges"],
-  music:["Musique","Music","Morceau, codec et conteneur","Track, codec and container"],
+  info:["Informations de lecture","Playback information","Identité et progression","Identity and progress"],
+  metadata:["Titres et métadonnées","Titles and metadata","Films, séries et musique","Movies, TV and music"],
+  below:["Informations sous la progression","Information below progress","Serveur, appareil et badges","Server, device and badges"],
   styles:["Styles des badges","Badge styles","Les trois familles","All three badge families"],
   carousel:["Carrousel","Carousel","Navigation et animation","Navigation and animation"],
-  advanced:["Réseau et avancé","Network and advanced","Périmètre, alias et avatars","Scope, aliases and avatars"],
+  network:["Réseau","Network","Périmètre et exceptions","Scope and overrides"],
 };
 const instances = {auto:["Automatique","Automatic"],studio:["Studio · Plex et Jellyfin","Studio · Plex and Jellyfin"],annex:["Annexe · Emby","Annex · Emby"]};
+const profiles = {new:["Nouvelle carte · Premium","New card · Premium"],legacy:["Carte existante · Classique","Existing card · Classic"],compact:["Carte existante · YAML compact","Existing card · compact YAML"]};
 const entities = { "sensor.room_temperature":["Température du salon","Living room temperature"],"counter.requests":["Demandes Seerr","Seerr requests"],"binary_sensor.media_online":["Serveur multimédia en ligne","Media server online"]};
 const art = name => `art/${name}.svg`;
 const streams = [
@@ -52,14 +55,14 @@ const ctext = color => {
   return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2] > .179 ? "#101820" : "#ffffff";
 };
 const initList = (labels,hidden=[]) => Object.keys(labels).map(id=>({id,on:!hidden.includes(id)}));
-const init = () => ({
+const init = profile => ({
   mode:"list",selection:"recent",account:"",server:"",session:"",instance:"auto",media:Object.keys(media),paused:true,
   header:true,titleOn:true,title:"",empty:"message",emptyText:"",
   filterServer:"",filterUser:"",transcode:"all",sort:"recent",
-  compact:false,poster:true,posterSize:100,fontSize:14,surface:"soft",blur:26,overlay:72,edge:"rounded",edgeWidth:4,palette:"theme",paletteColor:"#00bcd4",
+  compact:profile==="compact",poster:true,posterSize:100,fontSize:14,surface:"soft",blur:26,overlay:72,edge:"rounded",edgeWidth:4,palette:"theme",paletteColor:"#00bcd4",
   avatar:true,progress:true,remaining:true,end:false,icons:true,episodeStyle:"short",
-  harmonized:false,styleMode:"common",allStyle:"classic",headerStyle:"classic",techStyle:"classic",indicatorStyle:"classic",
-  iconText:false,layout:"compact",transMode:"",formatColors:true,formatId:"4k",colors:{},videoOrder:false,videoVisibility:{},
+  harmonized:profile==="new",styleMode:"common",allStyle:"premium",headerStyle:"premium",techStyle:"premium",indicatorStyle:"premium",legacyTechStyle:"classic",
+  layout:"compact",transMode:"",formatColors:true,formatId:"4k",colors:{},videoOrder:false,videoVisibility:{},
   visible:1,auto:false,interval:7,hover:false,arrows:true,mouse:true,transition:"slide",duration:600,
   bitrate:false,scope:"both",locations:"",aliases:"",avatars:"",
   names:true,positive:false,blink:false,period:2,headerColorMode:"inherit",headerColor:"#00bcd4",zeroMode:"normal",zeroColor:"#576574",
@@ -71,8 +74,8 @@ const init = () => ({
   },
   badge:{},
 });
-const configs = {group:init(),single:init()};
-let c = configs.group;
+const configs = Object.fromEntries(Object.keys(profiles).map(p=>[p,{group:init(p),single:init(p)}]));
+let c = configs[profile][kind];
 let serial = 0;
 const options = object => Object.entries(object).map(([k,v])=>[k,Array.isArray(v)?tr(v):v]);
 const bool = (key,fr,en) => `<label class="check"><input type="checkbox" data-k="${key}" ${c[key]?"checked":""}>${h(t(fr,en))}</label>`;
@@ -85,7 +88,7 @@ const note = (fr,en) => `<p class="note">${h(t(fr,en))}</p>`;
 const hint = (fr,en) => `<p class="hint">${h(t(fr,en))}</p>`;
 const block = (fr,en,...parts) => `<section class="block"><h2>${h(t(fr,en))}</h2>${parts.join("")}</section>`;
 const isCarousel = () => kind==="group" && c.mode==="carousel";
-const activeStyle = key => c.harmonized ? (c.styleMode==="common"?c.allStyle:c[`${key}Style`]) : c.techStyle;
+const activeStyle = key => c.harmonized ? (c.styleMode==="common"?c.allStyle:c[`${key}Style`]) : c.legacyTechStyle;
 const legacyVideo = () => activeStyle("tech")==="classic" && c.layout==="compact" && !c.transMode && !c.videoOrder && !Object.keys(c.videoVisibility).length;
 const videoOn = id => c.videoVisibility[id]??(id==="resolution" ? isOn("footer","quality") :
   ["video_codec","audio_codec"].includes(id) ? isOn("footer","codecs") :
@@ -93,42 +96,67 @@ const videoOn = id => c.videoVisibility[id]??(id==="resolution" ? isOn("footer",
 const excluded = key => c.media.includes(key)?"":note("Ce média est exclu par le filtre actuel. Vous pouvez préparer ses réglages.","This media type is excluded by the current filter. You can still configure it.");
 const action = (id,label,extra="") => `<button type="button" data-action="${id}" ${extra}>${h(label)}</button>`;
 const mediaChecks = () => `<fieldset><legend>${t("Types de médias","Media types")}</legend>${grid(...options(media).map(([k,l])=>`<label class="check"><input type="checkbox" data-media="${k}" ${c.media.includes(k)?"checked":""}>${h(l)}</label>`))}</fieldset>`;
-const serverOptions = [["",t("Tous les serveurs","All servers")],...Object.entries(serverName)];
-const instanceStreams = () => streams.filter(s=>c.instance==="annex"?s.server==="emby":s.server!=="emby");
+const availableInstances = () => availability==="both"?["studio","annex"]:["studio"];
+const currentInstance = () => availableInstances().includes(c.instance)?c.instance:availableInstances()[0];
+const instanceStreams = () => streams.filter(s=>currentInstance()==="annex"?s.server==="emby":s.server!=="emby");
+function keepSaved(choices,key,label=key){
+  return !key||choices.some(([value])=>value===key)?choices:[...choices,[key,`${label} · ${t("mémorisé, indisponible","saved, unavailable")}`]];
+}
 const targets = s => {
   const available=instanceStreams();
   const choices=s==="account"?available.map(x=>[`${x.server}:${x.user}`,`${serverName[x.server]} · ${x.user}`]):
     s==="server"?[...new Set(available.map(x=>x.server))].map(x=>[x,serverName[x]]):available.map(x=>[x.id,`${x.title} · ${x.user}`]);
   const saved=c[{stream:"session",server:"server",account:"account"}[s]];
-  if(saved&&!choices.some(([key])=>key===saved))choices.push([saved,`${t("Cible mémorisée","Saved target")} · ${saved}`]);
-  return choices;
+  const original=streams.find(x=>s==="account"?`${x.server}:${x.user}`===saved:x.id===saved);
+  return keepSaved(choices,saved,s==="server"?serverName[saved]||saved:original?(s==="account"?`${serverName[original.server]} · ${original.user}`:original.title):saved);
 };
 const layoutOptions = {list:["Liste","List"],carousel:["Carrousel","Carousel"]};
+function choices(key,label,values,value,visual=false){
+  return `<fieldset><legend>${h(tr(label))}</legend><div class="choices ${visual?"layout-choices":""}">${
+    options(values).map(([id,text])=>`<label class="choice-tile"><input type="radio" name="${key}" ${visual?'data-k="mode"':`data-ui="${key}"`} value="${id}" ${id===value?"checked":""}>
+      ${visual?`<span class="layout-art ${id}" aria-hidden="true"><i></i>${id==="list"?"<i></i><i></i>":"<b>‹ · ›</b>"}</span>`:""}<span>${h(text)}</span></label>`).join("")
+  }</div></fieldset>`;
+}
 function home(){
-  const sel = {recent:["Automatique","Automatic"],account:["Compte durable","Persistent account"],server:["Serveur","Server"],stream:["Session temporaire","Temporary session"]};
+  const sel = {recent:["Choisir automatiquement une lecture","Choose a stream automatically"],account:["Suivre un compte utilisateur","Follow a user account"],server:["Suivre un serveur multimédia","Follow a media server"],stream:["Afficher une session précise","Show a specific session"]};
   const target = {account:["account",["Compte sur ce serveur","Account on this server"]],server:["server",["Serveur ciblé","Target server"]],stream:["session",["Session active précise","Specific active session"]]}[c.selection];
-  const targetHint = {account:["Suit les futures lectures de ce compte, quel que soit le média.","Follows future playback for this account, regardless of media type."],stream:["Ne remplace pas cette session si elle s’arrête ou si un filtre l’exclut.","Does not replace this session if it ends or a filter excludes it."]}[c.selection];
-  return block("Configuration essentielle","Essential settings",grid(select("instance",["Instance Tracearr","Tracearr instance"],options(instances)),
-    kind==="group"?select("mode",["Disposition de la carte","Card layout"],options(layoutOptions)):select("selection",["Quelle lecture afficher ?","Which stream to display?"],options(sel))),
-    kind==="single" && target ? select(...target,[["",t("Choisir…","Choose…")],...targets(c.selection)])+(targetHint?hint(...targetHint):"") : "",
+  const targetHint = {
+    recent:["Choisit une lecture selon les filtres et le tri configurés.","Chooses a stream using the configured filters and sort order."],
+    account:["Suit les futures lectures du compte sélectionné, selon les filtres applicables.","Follows future streams from the selected account, subject to applicable filters."],
+    server:["Affiche une lecture de ce serveur selon les autres filtres et le tri.","Shows a stream from this server using the other filters and sort order."],
+    stream:["Suit uniquement cette session, sans remplacement si elle se termine ou est exclue.","Follows only this session, without replacement if it ends or is excluded."],
+  }[c.selection];
+  const instanceChoices=options(Object.fromEntries(["auto",...availableInstances()].map(id=>[id,instances[id]])));
+  return block("Configuration essentielle","Essential settings",
+    kind==="group"?choices("mode",["Disposition de la carte","Card layout"],layoutOptions,c.mode,true):select("selection",["Quelle lecture afficher ?","Which stream to display?"],options(sel))+hint(...targetHint),
+    kind==="single" && target ? select(...target,[["",t("Choisir…","Choose…")],...targets(c.selection)]) : "",
     mediaChecks(), bool("paused","Inclure les lectures en pause","Include paused streams"),
     grid(bool("header","Afficher l’en-tête","Show header"),c.header?bool("titleOn","Afficher le titre","Show title"):""),
     grid(c.header&&c.titleOn?field("title","Titre de la carte (facultatif)","Card title (optional)"):"",
       select("empty",["En l’absence de lecture","When nothing is playing"],options({message:["Afficher un message","Show a message"],header_only:["En-tête uniquement","Header only"],hide:["Masquer la carte","Hide the card"]}))),
-    c.empty==="message"?field("emptyText","Message personnalisé (facultatif)","Custom message (optional)"):"")+
-    block("Réglages détaillés","Detailed settings",`<nav class="menu" aria-label="${t("Catégories","Categories")}">${Object.entries(pages).filter(([id])=>id!=="carousel"||isCarousel()).map(([id,[fr,en,fr2,en2]])=>`<button data-page="${id}"><strong>${h(t(fr,en))} <span aria-hidden="true">›</span></strong><small>${h(t(fr2,en2))}</small></button>`).join("")}</nav>`);
+    c.empty==="message"?field("emptyText","Message personnalisé (facultatif)","Custom message (optional)"):"",
+    availableInstances().length>1||c.instance!=="auto"?select("instance",["Instance Tracearr","Tracearr instance"],keepSaved(instanceChoices,c.instance,instances[c.instance]?tr(instances[c.instance]):c.instance))+
+      hint("Une instance est une installation de Tracearr, capable de gérer plusieurs serveurs Plex, Jellyfin ou Emby. Automatique (ou une instance indisponible) utilise la première instance disponible sans modifier le choix mémorisé.","An instance is a Tracearr installation and can manage several Plex, Jellyfin or Emby servers. Automatic (or an unavailable instance) uses the first available instance without changing the saved choice."):"")+
+    block("Réglages détaillés","Detailed settings",`<nav class="menu" aria-label="${t("Catégories","Categories")}">${Object.entries(pages).filter(([id])=>id!=="carousel"||kind==="group").map(([id,[fr,en,fr2,en2]])=>{
+      const disabled=id==="carousel"&&!isCarousel();
+      return `<button data-page="${id}" ${disabled?'aria-disabled="true"':""}><strong>${h(t(fr,en))} <span aria-hidden="true">›</span></strong><small>${h(disabled?t("Choisir Carrousel dans Disposition.","Choose Carousel under Card layout."):t(fr2,en2))}</small></button>`;
+    }).join("")}</nav>`);
 }
 function filters(){
+  const available=instanceStreams();
+  const servers=[...new Set(available.map(s=>s.server))].map(id=>[id,serverName[id]]);
+  const users=[...new Set(available.map(s=>s.user))].map(u=>[u,u]);
   return block("Périmètre des lectures","Stream scope",kind==="single"&&c.selection!=="recent" ?
     note("La cible explicite remplace les filtres serveur/utilisateur. Leurs valeurs restent mémorisées.","An explicit target overrides server and user filters. Their values are retained.") :
-    grid(select("filterServer",["Filtrer par serveur","Filter by server"],serverOptions),
-      select("filterUser",["Filtrer par utilisateur","Filter by user"],[["",t("Tous les utilisateurs","All users")],...["Camille","Avery","Noa"].map(x=>[x,x])])),
+    grid(select("filterServer",["Filtrer par serveur","Filter by server"],[["",t("Tous les serveurs","All servers")],...keepSaved(servers,c.filterServer,serverName[c.filterServer]||c.filterServer)]),
+      select("filterUser",["Filtrer par utilisateur","Filter by user"],[["",t("Tous les utilisateurs","All users")],...keepSaved(users,c.filterUser)])),
     select("transcode",["Direct ou transcodé","Direct play or transcode"],options({all:["Tous","All"],direct:["Direct","Direct"],video:["Vidéo seule","Video only"],audio:["Audio seul","Audio only"],both:["Vidéo et audio","Video and audio"],unknown:["Indéterminé","Unknown"]})),
     select("sort",["Ordre des lectures","Stream sort order"],options({recent:["Plus récente d’abord","Newest first"],user:["Utilisateur","User"],server:["Serveur","Server"]})),
     hint("Sur la carte individuelle, le tri peut changer la lecture choisie si plusieurs correspondent.","On a single-stream card, sorting can change the selected stream when several match."));
 }
 function appearance(){
-  return block("Illustrations et taille","Artwork and sizing",grid(bool("compact","Mode compact","Compact mode"),bool("poster","Afficher les affiches et pochettes","Show posters and covers")),
+  return block("Illustrations et taille","Artwork and sizing",bool("poster","Afficher les affiches et pochettes","Show posters and covers"),
+    c.compact?hint("Ce scénario conserve le réglage YAML historique compact: true.","This scenario retains the historical compact: true YAML setting."):"",
     grid(c.poster?field("posterSize","Taille des illustrations (%)","Artwork size (%)","number",50,200):"",field("fontSize","Taille du texte (px)","Text size (px)","number",10,28)),
     hint("Les dimensions de la carte restent dans Mise en page de Home Assistant.","Card dimensions remain in Home Assistant’s Layout tab."))+
     block("Fond et liseré","Surface and accent strip",select("surface",["Fond des lectures","Stream surface"],options({soft:["Simple","Subtle"],transparent:["Transparent","Transparent"],blur:["Cinéma — illustration floutée","Cinema — blurred artwork"]})),
@@ -144,41 +172,57 @@ function rowList(key, labels, {toggle=true,detail=false, rows=c.lists[key], chec
     return `<div class="row" data-list="${key}" data-id="${r.id}" data-hidden="${canToggle&&!checked(r)}">
       <span draggable="true" class="grip" aria-hidden="true">⠿</span>
       ${canToggle?`<label class="check row-label"><input type="checkbox" data-row-check="${key}" data-id="${r.id}" ${checked(r)?"checked":""}>${h(label)}</label>`:`<span class="row-label">${h(label)}</span>`}
-      <div class="actions">${detail?action(`edit:${r.id}`,t("Options","Options"),`class="detail-button" aria-expanded="${editing===r.id}" aria-label="${h(`${t("Options","Options")} — ${label}`)}"`):""}
+      <div class="actions">${detail?gear(r.id,label):""}
       ${[-1,1].map(d=>action(`move:${key}:${i}:${d}`,d<0?"↑":"↓",`aria-label="${h(`${d<0?t("Monter","Move up"):t("Descendre","Move down")} — ${label}`)}" ${(i+d<0||i+d>=rows.length)?"disabled":""}`)).join("")}</div></div>
       ${detail&&editing===r.id?badgeDetail(r.id,label,entity):""}`;
   }).join("")}</div>`;
 }
+function gear(id,label){
+  const name=h(`${t("Personnaliser","Customize")} — ${label}`);
+  return `<button type="button" data-action="edit:${id}" class="detail-button" aria-expanded="${editing===id}" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.7 2.7 2 .9 2.5-1.3 2 3.5-2 1.8v2.8l2 1.8-2 3.5-2.5-1.3-2 .9L14 21h-4l-.7-2.7-2-.9-2.5 1.3-2-3.5 2-1.8v-2.8l-2-1.8 2-3.5 2.5 1.3 2-.9z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+}
 const reorderHint = () => hint("Les lignes masquées restent dans l’ordre. Déplacez-les avec la poignée ou les boutons ↑ ↓.","Hidden rows keep their place in the order. Move them with the handle or the ↑ ↓ buttons.");
 function info(){
-  const rows = c.lists.footer;
-  const anchor = rows.find(r=>["quality","bitrate","codecs"].includes(r.id)).id;
-  const folded = !legacyVideo();
-  const visible = folded ? rows.filter(r=>!["quality","bitrate","codecs"].includes(r.id)||r.id===anchor) : rows;
-  const labels = folded?{...footer,[anchor]:["Bloc de badges techniques","Technical badge block"]}:footer;
   return block("Progression et état","Progress and status",grid(bool("progress","Afficher la progression","Show progress"),c.progress?bool("remaining","Afficher le temps restant","Show remaining time"):"",bool("end","Estimation de fin (vidéo)","Estimated end (video)"),bool("icons","Indicateurs direct / transcodage","Direct play / transcode indicators")),
     hint("La musique n’affiche pas d’heure de fin. Une pause reste signalée même si la progression est masquée.","Music has no estimated end time. A pause is still shown when progress is hidden."))+
-    block("Identité et ordre du panneau","Identity and panel order",bool("avatar","Afficher l’avatar","Show avatar"),
-    rowList("footer",labels,{rows:visible,toggle:id=>["health","server","device"].includes(id)}),
-    hint("Le bloc technique se place parmi les informations du panneau ; son ordre interne se règle par média. En Classique historique, les positions vidéo restent séparées.","The technical block sits among the panel details; its inner order is set per media type. Historical Classic keeps separate video positions."),reorderHint());
+    block("Identité affichée","Displayed identity",bool("avatar","Afficher l’avatar","Show avatar"),
+      textArea("aliases","Alias propres à cette carte","Card-specific aliases","Camille=Camille · studio"),
+      c.avatar?textArea("avatars","Avatars personnalisés (HTTPS)","Custom avatars (HTTPS)","Camille=https://example.invalid/avatar.png"):"",
+      hint("Le nom affiché ne change pas l’identité du compte. Le prototype ne charge pas les URL saisies.","The display name does not change account identity. This prototype does not load entered URLs."));
 }
 const audioHelp = () => note(
   "Format audio : format spécifique (ex. Atmos), sinon codec. Codec audio seul : encodage (ex. E‑AC‑3). Le conteneur est indépendant : une piste peut avoir « FLAC » comme codec et comme conteneur.",
   "Audio format: specific format (e.g. Atmos), otherwise codec. Audio codec alone: encoding (e.g. E‑AC‑3). The container is separate: a track can report “FLAC” as both codec and container.");
-function video(){
-  return (c.media.includes("movie")||c.media.includes("episode")||c.media.includes("other")?"":excluded("movie"))+
-    block("Films et autres médias","Movies and other media",rowList("movies",movies),hint("Les autres médias réutilisent le titre et l’année quand Tracearr les fournit.","Other media reuse title and year when Tracearr provides them."))+
+function metadata(){
+  const picker=choices("metadataType",["Média à configurer","Media to configure"],{movie:media.movie,episode:media.episode,track:media.track},metadataType);
+  if(metadataType==="movie")return picker+excluded("movie")+
+    block("Champs des films","Movie fields",rowList("movies",movies),hint("Les autres médias réutilisent le titre et l’année quand Tracearr les fournit.","Other media reuse title and year when Tracearr provides them."),reorderHint());
+  if(metadataType==="episode")return picker+excluded("episode")+
     block("Séries et épisodes","Shows and episodes",rowList("series",series),c.lists.series.some(r=>r.on&&["season","episode_number"].includes(r.id))?
       select("episodeStyle",["Format de saison et épisode","Season and episode format"],[["short","S01E02"],["long",t("Saison 1 · Épisode 2","Season 1 · Episode 2")]]):"",
-      hint("Le premier champ visible et renseigné devient le titre. S01E02 est combiné seulement si saison puis numéro sont adjacents.","The first visible field with a value becomes the title. S01E02 is joined only when season precedes the adjacent episode number."))+
-    block("Catégories techniques vidéo","Video technical categories",audioHelp(),rowList("video",tech,{toggle:id=>id!=="bitrate",checked:r=>videoOn(r.id)}),
-      hint("La position interne du débit se règle ici. Sa visibilité se règle dans Réseau et avancé.","Set the inner position of stream bitrate here. Change its visibility in Network and advanced."),reorderHint());
+      hint("Le premier champ visible et renseigné devient le titre. S01E02 est combiné seulement si saison puis numéro sont adjacents.","The first visible field with a value becomes the title. S01E02 is joined only when season precedes the adjacent episode number."),reorderHint());
+  return picker+excluded("track")+block("Métadonnées du morceau","Track metadata",rowList("music",music),
+    hint("Par défaut : titre du morceau, artiste, puis album et année. Le premier champ visible et renseigné devient le titre. Tracearr peut fournir l’artiste de l’album.","Default: track title, artist, then album and year. The first visible field with a value becomes the title. Tracearr may report the album artist."),reorderHint());
 }
-function musicPage(){
-  return excluded("track")+block("Métadonnées du morceau","Track metadata",rowList("music",music),hint("Le premier champ visible et renseigné devient le titre. Tracearr peut fournir l’artiste de l’album.","The first visible field with a value becomes the title. Tracearr may report the album artist."))+
-    block("Détails audio","Audio details",audioHelp(),rowList("audio",audio),reorderHint(),
-      hint("Le débit audio détaillé (kb/s) n’est pas le débit global du flux (Mb/s). Le périmètre local/distant n’affecte que ce dernier.","Detailed audio bitrate (kb/s) is not total stream bitrate (Mb/s). Local/remote scope affects only the latter."),
-      `<div class="swatch-case"><strong>${t("Exemple direct","Direct play example")}</strong>${pill("tech","FLAC","#52b54b",t("Codec","Codec"))}${pill("tech","FLAC","#8894a3",t("Conteneur","Container"))}</div>`);
+const footerUsesBlock = () => footerType==="audio"||!legacyVideo();
+function below(){
+  const folded=footerUsesBlock(), rows=displayedRows("footer");
+  const anchor=rows.find(r=>technicalSlots.includes(r.id)).id;
+  const labels=folded?{...footer,[anchor]:["Bloc de badges techniques","Technical badge block"]}:footer;
+  const audioPage=footerType==="audio";
+  const picker=choices("footerType",["Badges du média","Media badges"],{video:["Films et séries","Movies and TV"],audio:media.track},footerType);
+  const example=streams.find(s=>s.id===(audioPage?"atlas":"tide"));
+  return picker+(audioPage?excluded("track"):!c.media.some(id=>id!=="track")?excluded("movie"):"")+
+    block("A · Informations et position","A · Information and placement",
+      folded?hint("Place le bloc entier parmi les informations communes. Cette position est partagée entre les médias ; les badges s’ordonnent à l’intérieur en B.","Place the whole block among the shared items. This position is shared across media types; order the badges inside it in B."):
+        note("Classique historique vidéo : résolution, débit et codecs sont des éléments séparés du panneau. Les modifier ici ne crée pas de surcharge technique.","Historical video Classic: resolution, bitrate and codecs are separate panel items. Editing them here does not create a technical override."),
+      rowList("footer",labels,{rows,toggle:id=>!folded||!technicalSlots.includes(id),checked:r=>r.id==="bitrate"?c.bitrate:r.on}),reorderHint())+
+    (folded?block(audioPage?"B · Badges techniques musicaux":"B · Badges vidéo et audio",audioPage?"B · Music technical badges":"B · Video and audio badges",
+      rowList(audioPage?"audio":"video",audioPage?audio:tech,{checked:r=>r.id==="bitrate"?c.bitrate:audioPage?r.on:videoOn(r.id)}),reorderHint(),audioHelp(),
+      audioPage?`<div class="swatch-case"><strong>${t("En direct","Direct play")}</strong><span>FLAC · ${t("Codec","Codec")}</span><span>FLAC · ${t("Conteneur","Container")}</span></div>`:""):"")+
+    block("Aperçu sous la progression","Preview below progress",
+      `<div class="below-example footer chips" data-footer-preview>${footerMarkup(example,{example:true})||h(t("Aucun élément affiché","No visible items"))}</div>`,
+      hint("Débit du flux : débit global d’une lecture (Mb/s), visibilité commune aux médias. Débit audio détaillé : mesure de la piste (kb/s). Débit total de l’en-tête : somme des débits concernés.","Stream bitrate: overall bitrate of one stream (Mbps), with shared visibility across media. Detailed audio bitrate: a track measurement (kb/s). Total header bitrate: sum of the applicable streams."));
 }
 function carousel(){
   return block("Navigation","Navigation",field("visible","Nombre de lectures visibles","Visible stream count","number",1,4),
@@ -188,18 +232,16 @@ function carousel(){
     c.transition!=="none"?field("duration","Durée de l’animation (ms)","Animation duration (ms)","number",100,3000):"",
     hint("L’intervalle est l’attente avant le prochain déplacement automatique. La durée est le temps de l’effet. L’aperçu étroit reste à une colonne.","The interval is the wait before the next automatic move. Duration controls the effect. A narrow preview stays single-column."));
 }
-function advanced(){
-  return block("Débit commun et réseau","Stream bitrate and network",bool("bitrate","Afficher le débit du flux dans le panneau","Show stream bitrate in the panel"),
+function network(){
+  return block("Périmètre et exceptions","Scope and overrides",
     select("scope",["Périmètre du débit (panneau et en-tête)","Bitrate scope (panel and header)"],options({both:["Tous","All streams"],local:["Local uniquement","Local only"],remote:["Distant uniquement","Remote only"]})),
     c.scope!=="both"?textArea("locations","Exceptions réseau de cette carte","Network overrides for this card","plex:Camille=remote\ndevice:Apple TV=local"):"",
-    hint("Les exceptions de carte priment sur les règles de l’intégration. Local/distant écarte les débits non classés, pas les lectures.","Card overrides take precedence over integration rules. Local/remote excludes unclassified bitrates, not streams."))+
-    block("Identité affichée","Displayed identity",textArea("aliases","Alias propres à cette carte","Card-specific aliases","Camille=Camille · studio"),textArea("avatars","Avatars personnalisés (HTTPS)","Custom avatars (HTTPS)","Camille=https://example.invalid/avatar.png"),
-      hint("Le prototype ne charge jamais les URL saisies. L’identité du compte n’est pas modifiée.","The prototype never loads entered URLs. Account identity is not changed."));
+    hint("Les exceptions de la carte priment sur les règles de l’intégration. Local/distant écarte les débits non classés, pas les lectures. Ne change pas le débit audio détaillé.","Card overrides take precedence over integration rules. Local/remote excludes unclassified bitrates, not streams. It does not affect detailed audio bitrate."));
 }
 function headerPage(){
   return (!c.header?note("L’en-tête est masqué. Vous pouvez préparer ses réglages.","The header is hidden. You can still configure it."):"")+
     block("Badges et ordre","Badges and order",rowList("header",metrics,{detail:true,toggle:id=>!id.startsWith("entity:")}),
-      action("add-entity",t("+ Ajouter une entité fictive","+ Add a sample entity"),c.lists.header.filter(x=>x.id.startsWith("entity:")).length>=20?"disabled":""),
+      action("add-entity",t("Ajouter un badge Home Assistant","Add a Home Assistant badge"),c.lists.header.filter(x=>x.id.startsWith("entity:")).length>=20?"disabled":""),
       hint("L’ordre s’applique dans chaque groupe d’alignement. La liste d’entités est fictive.","Order applies within each alignment group. The entity list is simulated."),reorderHint())+
     block("Réglages communs","Shared settings",
       grid(bool("names","Afficher les noms des badges","Show badge names"),bool("positive","N’afficher que les valeurs positives","Show positive values only"),bool("blink","Clignoter si positif","Blink when positive")),
@@ -219,7 +261,7 @@ function badgeDetail(id,label,entity){
   const bColor = (key,fr,en,fallback) => color(key,fr,en,b[key]||fallback,attr(key));
   const onOff = {inherit:["Réglage global","Shared setting"],on:["Afficher","Show"],off:["Masquer","Hide"]};
   return `<section class="badge-detail"><h3>${h(label)}</h3>
-    ${entity?bSelect("entity",["Entité fictive","Sample entity"],{"":["Choisir…","Choose…"],...entities},""):""}
+    ${entity?bSelect("entity",["Entité Home Assistant","Home Assistant entity"],{"":["Choisir…","Choose…"],...entities},""):""}
     ${bInput("label","Nom personnalisé","Custom name")}
     ${grid(bSelect("name",["Visibilité du nom","Name visibility"],onOff,"inherit"),
       bSelect("align",["Alignement","Alignment"],{auto:["Automatique","Automatic"],left:["Gauche","Left"],center:["Centre","Center"],right:["Droite","Right"]},"auto"))}
@@ -235,7 +277,14 @@ function badgeDetail(id,label,entity){
     <div class="swatch-case" data-color-example="${id}">${badgeCases(id,label)}</div>
     ${entity?action(`remove:${id}`,t("Supprimer le badge","Remove badge")):""}</section>`;
 }
-const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true">${key==="audio"?'<path d="M4 9h4l5-4v14l-5-4H4zM16 9q4 3 0 6M19 6q6 6 0 12"/>':key==="video"?'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M7 7l3 4m4-4 3 4M10 14l4 2-4 2z"/>':key==="chart"?'<path d="M5 19v-5m7 5V9m7 10V4"/>':'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>'}</svg>`;
+// The two status pictograms are the same inline paths as v0.1.19.
+const icons = {
+  audio:'<path d="M3 9h4.2L12.8 4v16l-5.6-5H3V9Z"/><path d="M16.1 8.1c1.9 2 1.9 5.8 0 7.8m2.7-10.7c3.3 3.7 3.3 10 0 13.7"/>',
+  video:'<rect x="2.8" y="8.5" width="18.4" height="12.3" rx="1.8"/><path d="M3.8 8.5 2.6 5.9a1.5 1.5 0 0 1 1-2L18.9 1.7a1.4 1.4 0 0 1 1.6 1.1l.4 2.3-17.1 3.4ZM8.3 3.2l3.1 4.1m2.2-4.8 3.2 4.1"/><path d="m9.5 11.8 5.7 3-5.7 3.1v-6.1Z" fill="currentColor" stroke="none"/>',
+  chart:'<path d="M5 19v-5m7 5V9m7 10V4"/>',
+  play:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
+};
+const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
 function pill(family,text,tone="#8894a3",detail="",iconKey="",label="",style,extra=""){
   const chosen = style || activeStyle(family);
   const legacy = !style && !c.harmonized && family!=="tech";
@@ -264,10 +313,10 @@ function indicator(type,state,style){
   const states = {direct:["Lecture directe","Direct play"],transcode:["Transcodage","Transcoding"],unknown:["Indéterminé","Unknown"]};
   const name = type==="video"?t("Vidéo","Video"):t("Audio","Audio");
   const label = `${name} · ${tr(states[state])}`;
-  return pill("indicator",!style&&c.iconText&&c.harmonized?label:"",{direct:"#24aa72",transcode:"#f29133",unknown:"#8894a3"}[state],"",type,label,style,"status-badge");
+  return pill("indicator","",{direct:"#12bb70",transcode:"#ff9900",unknown:"#a3a3a3"}[state],"",type,label,style,"status-badge");
 }
 function styleCard(key){
-  const selected = !c.harmonized?c.techStyle:c.styleMode==="common"?c.allStyle:c[`${styleTarget}Style`];
+  const selected = activeStyle(!c.harmonized||c.styleMode==="common"?"tech":styleTarget);
   return `<button data-action="style:${key}" aria-pressed="${selected===key}"><strong>${tr(styles[key])}</strong><span class="chips">
     ${pill("header","3", "#087e89", "", "chart",tr(families.header),key)}
     ${pill("tech","4K","#dcab40",key==="technical"?"3840 × 2160":"", "",tr(families.tech),key)}
@@ -278,12 +327,11 @@ function stylesPage(){
   const group = Object.keys(colorGroups).find(k=>colorGroups[k].split(" ").includes(id));
   const formatOptions = Object.entries(colorGroups).flatMap(([k,ids])=>ids.split(" ").map(value=>[value,`${tr(tech[k])} · ${value.toUpperCase()}`]));
   return block("Identité des badges","Badge appearance",bool("harmonized","Activer les styles harmonisés","Enable harmonized styles"),
-    note("Sans activation, l’en-tête et les indicateurs conservent leur présentation historique. Le style technique existant reste indépendant.","Without opt-in, the header and indicators keep their historical appearance. The existing technical style remains independent."),
+    note("Les nouvelles cartes commencent en Premium harmonisé. Les cartes existantes gardent leur rendu historique sans activation explicite.","New cards start with harmonized Premium. Existing cards keep their historical appearance unless explicitly opted in."),
     c.harmonized?select("styleMode",["Application des styles","Style application"],options({common:["Un style commun","One shared style"],independent:["Par famille","Per family"]})):"",
     c.harmonized&&c.styleMode==="independent"?select("styleTarget",["Famille à personnaliser","Family to customize"],options(families),styleTarget,'data-ui="styleTarget"'):"",
     !c.harmonized?hint("Sans harmonisation, les choix ci-dessous ne modifient que le style technique.","Without harmonization, these choices only change the technical style."):"",
-    `<div class="styles">${Object.keys(styles).map(styleCard).join("")}</div>`,
-    c.harmonized&&c.icons?bool("iconText","Afficher le texte des indicateurs","Show text on status indicators"):"")+
+    `<div class="styles">${Object.keys(styles).map(styleCard).join("")}</div>`)+
     block("Présentation technique","Technical display",select("layout",["Disposition des badges techniques","Technical badge layout"],options({compact:["Compacte","Compact"],separate:["Séparée par groupe","Separate by group"]})),
       select("transMode",["Présentation du transcodage","Transcode display"],[["",t("Comportement historique (non renseigné)","Historical behavior (not set)")],...options({destination:["Destination uniquement","Destination only"],source_to_destination:["Source → destination","Source → destination"]})]),
       hint("Historique : vidéo avec priorité aux valeurs historiques ; musique en comparaison. Destination inconnue : aucune valeur de sortie n’est inventée.","Historical: video uses legacy value preferences; music compares. No output value is invented if the destination is unknown."))+
@@ -292,7 +340,7 @@ function stylesPage(){
         color("format","Couleur particulière","Custom color",c.colors[id]||catalogExceptions[id]||catalog[group],'data-format-color="true"')+
         `<div class="actions">${action("reset-format",t("Réinitialiser ce format","Reset this format"),c.colors[id]?"":"disabled")}${action("reset-formats",t("Réinitialiser toutes les couleurs","Reset all colors"),Object.keys(c.colors).length?"":"disabled")}</div>`:""));
 }
-const views = {home,filters,appearance,header:headerPage,info,video,music:musicPage,styles:stylesPage,carousel,advanced};
+const views = {home,filters,appearance,header:headerPage,info,metadata,below,styles:stylesPage,carousel,network};
 function refreshEditor(focus=false){
   if(page==="carousel"&&!isCarousel()) page="home";
   const title=page==="home"?t("Configurer la carte","Configure card"):t(pages[page][0],pages[page][1]);
@@ -304,13 +352,15 @@ function refreshEditor(focus=false){
 function refreshChrome(){
   document.documentElement.lang=lang;
   document.documentElement.dataset.theme=theme;
-  $("subtitle").textContent=t("6E.3 · prototype interactif","6E.3 · interactive prototype");
+  $("subtitle").textContent=t("6E.3.B · prototype interactif","6E.3.B · interactive prototype");
   $("toolbar").innerHTML=
     `<select data-ui="kind" aria-label="${t("Type de carte","Card type")}"><option value="group" ${kind==="group"?"selected":""}>${t("Carte groupée","Grouped card")}</option><option value="single" ${kind==="single"?"selected":""}>${t("Carte individuelle","Single-stream card")}</option></select>`+
     action("lang",lang==="fr"?"English":"Français")+action("theme",theme==="dark"?t("Thème clair","Light theme"):t("Thème sombre","Dark theme"));
   $("scenario").innerHTML=`<div class="head"><p class="eyebrow">${t("Données fictives · hors Home Assistant","Sample data · outside Home Assistant")}</p>
     <h2 id="preview-title">${t("Aperçu simulé","Simulated preview")}</h2>
     <p class="muted">${t("Les changements restent dans cet onglet, sans enregistrement.","Changes stay in this tab and are not saved.")}</p></div>`+
+    grid(select("profile",["Configuration d’exemple","Example configuration"],options(profiles),profile,'data-ui="profile"'),
+      select("availability",["Instances disponibles (simulation)","Available instances (simulation)"],options({both:["Studio et Annexe","Studio and Annex"],one:["Studio uniquement","Studio only"]}),availability,'data-ui="availability"'))+
     grid(select("scenario",["Exemple de lecture","Playback example"],options({mixed:["Mixte","Mixed"],movie:media.movie,episode:media.episode,track:media.track,other:media.other,empty:["Sans lecture","Nothing playing"]}),scenario,'data-ui="scenario"'),
       select("decision",["Décision fictive","Simulated decision"],options({mixed:["Selon la lecture","Per stream"],direct:["Direct","Direct"],transcode:["Transcodé","Transcoded"],audio:["Audio seul","Audio only"],video:["Vidéo seule (hors musique)","Video only (except music)"],unknown:["Indéterminé","Unknown"]}),decision,'data-ui="decision"'));
 }
@@ -364,7 +414,6 @@ function previewHeader(list){
   return `<div class="live-heading">${c.titleOn?`<h2>${h(c.title||t("Lectures en cours","Now playing"))}</h2>`:""}${Object.entries(align).map(([key,values])=>values.some(Boolean)?`<div class="aligned ${key}">${values.join("")}</div>`:"").join("")}</div>`;
 }
 function meta(s){
-  if(s.type==="track") return c.lists.music.filter(r=>r.on).map(r=>({...s,track_number:`${t("Piste","Track")} 3`,disc_number:`${t("Disque","Disc")} 1`}[r.id])).filter(Boolean);
   if(s.type!=="episode") return c.lists.movies.filter(r=>r.on).map(r=>s[r.id]).filter(Boolean);
   const long=c.episodeStyle==="long";
   const names={series:s.series,season:long?t("Saison 1","Season 1"):"S01",episode_number:long?t("Épisode 2","Episode 2"):"E02",episode:s.title,year:s.year};
@@ -375,10 +424,28 @@ function meta(s){
   }
   return out;
 }
+function mediaMarkup(s){
+  const title = value => `<div class="media-title" title="${h(value)}">${h(value)}</div>`;
+  if(s.type!=="track"){
+    const parts=meta(s);
+    return parts.length?title(parts[0])+(parts.length>1?`<div class="media-sub">${h(parts.slice(1).join(" · "))}</div>`:""):"";
+  }
+  const values={...s,track_number:`${t("Piste","Track")} 3`,disc_number:`${t("Disque","Disc")} 1`};
+  const [first,...rest]=c.lists.music.filter(r=>r.on&&values[r.id]);
+  if(!first)return "";
+  const lines=[];
+  const standalone = row => ["title","artist"].includes(row.id);
+  for(const row of rest){
+    const last=lines.at(-1);
+    if(last&&!standalone(last[0])&&!standalone(row))last.push(row);
+    else lines.push([row]);
+  }
+  return title(values[first.id])+lines.map(line=>`<div class="media-sub ${line[0].id==="artist"?"music-artist":"music-album"}">${h(line.map(r=>values[r.id]).join(" · "))}</div>`).join("");
+}
 const fmtTone=(id,normal)=>activeStyle("tech")!=="classic"&&c.formatColors?c.colors[id]||normal:"#8894a3";
-function technical(s){
-  const music=s.type==="track", mode=modeOf(s);
-  const converting=["video","audio","both"].includes(mode), outputUnknown=decision==="unknown";
+function technical(s,mode=modeOf(s)){
+  const music=s.type==="track";
+  const converting=["video","audio","both"].includes(mode), outputUnknown=mode==="unknown";
   const compare=c.transMode==="source_to_destination"||(!c.transMode&&music), dest=c.transMode==="destination";
   const ry = scoped(s);
   const simple = (text,detail,id,defaultTone,label) => pill("tech",text,fmtTone(id,defaultTone),activeStyle("tech")==="technical"?detail:"","",label||text);
@@ -403,10 +470,9 @@ function technical(s){
   v.audio_format=[music?flac:["ATMOS",codec?"E‑AC‑3":"Dolby Atmos","atmos","#a779e8"],aac];
   v.audio_codec=[music?flac:eac,aac];
   const order = c.lists[group].map(r=>r.id);
-  if(music) order.push("bitrate");
   const cats={resolution:"video",hdr:"video",video_codec:"video",container:"general",bitrate:"general"};
   const markup = order.flatMap(id=>{
-    if(id==="bitrate") return c.bitrate&&ry!==null?[[id,simple(rateText(ry),"","","#8894a3")]]:[];
+    if(id==="bitrate") return c.bitrate&&ry!==null?[[id,simple(rateText(ry),"","","#8894a3",tr(tech.bitrate))]]:[];
     if(!enabled(id)) return [];
     if(id==="audio_codec" && format && (music||c.transMode)) return [];
     const [before,after] = v[id];
@@ -416,12 +482,11 @@ function technical(s){
       simple(...before,`${tr((music?audio:tech)[id])} · ${before[0]}${affected&&!after?t(" (source)"," (source)"):""}`);
     return [[id,value]];
   });
-  if(c.layout!=="separate") return `<div class="chips">${markup.map(([,html])=>html).join("")}</div>`;
-  return [...new Set(markup.map(([id])=>cats[id]||"audio"))].map(g=>`<div class="chips">${markup.filter(([id])=>(cats[id]||"audio")===g).map(([,html])=>html).join("")}</div>`).join("");
+  if(!markup.length)return "";
+  if(c.layout!=="separate") return `<div class="technical-block chips">${markup.map(([,html])=>html).join("")}</div>`;
+  return `<div class="technical-block separated">${[...new Set(markup.map(([id])=>cats[id]||"audio"))].map(g=>`<div class="chips" data-tech-group="${g}">${markup.filter(([id])=>(cats[id]||"audio")===g).map(([,html])=>html).join("")}</div>`).join("")}</div>`;
 }
-function panel(s){
-  const music=s.type==="track", mode=modeOf(s), parts=meta(s);
-  const iconState=type=>mode==="unknown"?"unknown":mode==="both"||mode===type?"transcode":"direct";
+function footerMarkup(s,{example=false}={}){
   const streamColor=baseColor(c.palette,c.paletteColor,s.server);
   const rate=scoped(s);
   const other={
@@ -431,20 +496,28 @@ function panel(s){
     bitrate:c.bitrate&&rate!==null?pill("tech",rateText(rate),streamColor,"","","","classic","legacy-pill legacy-chip"):"",
     codecs:isOn("footer","codecs")?"HEVC / AAC":"",
   };
-  const isBlock=music||!legacyVideo();
+  const isBlock=s.type==="track"||!legacyVideo();
   let past=false;
-  const bits=c.lists.footer.flatMap(r=>{
-    if(isBlock&&["quality","bitrate","codecs"].includes(r.id)){
-      if(past) return []; past=true; return technical(s);
+  return c.lists.footer.flatMap(r=>{
+    if(isBlock&&technicalSlots.includes(r.id)){
+      if(past) return []; past=true;
+      const content=technical(s,example&&s.type==="track"?"direct":modeOf(s));
+      return content?`<div class="footer-block" data-footer-item="technical">${content}</div>`:[];
     }
-    return (r.on||r.id==="bitrate")&&other[r.id]?`<span>${other[r.id]}</span>`:[];
+    return (r.on||r.id==="bitrate")&&other[r.id]?`<span data-footer-item="${r.id}">${other[r.id]}</span>`:[];
   }).join("");
-  return `<article class="panel ${c.surface} ${c.edge} ${c.compact?"compact":""}" style="--size:${c.fontSize}px;--poster:${Math.round((c.compact?46:68)*c.posterSize/100)}px;--edge:${c.edgeWidth}px;--server:${serverColor[s.server]};--stream-color:${streamColor}">
+}
+function panel(s){
+  const music=s.type==="track", mode=modeOf(s);
+  const iconState=type=>mode==="unknown"?"unknown":mode==="both"||mode===type?"transcode":"direct";
+  const streamColor=baseColor(c.palette,c.paletteColor,s.server), bits=footerMarkup(s);
+  return `<article data-media-type="${s.type}" class="panel ${c.surface} ${c.edge} ${c.compact?"compact":""}" style="--size:${c.fontSize}px;--poster:${Math.round((c.compact?48:73)*c.posterSize/100)}px;--edge:${c.edgeWidth}px;--server:${serverColor[s.server]};--stream-color:${streamColor}">
     ${c.surface==="blur"?`<div class="backdrop" style="background-image:linear-gradient(#121b23${Math.round(c.overlay*2.55).toString(16).padStart(2,"0")},#121b23${Math.round(c.overlay*2.55).toString(16).padStart(2,"0")}),url('${art(s.art)}');filter:blur(${c.blur}px)"></div>`:""}
-    ${c.poster?`<img class="poster ${music?"music":""}" src="${art(s.art)}" alt="">`:""}<div class="info">
+    ${c.poster?`<div class="poster-wrap ${music?"music":""}"><img class="poster" src="${art(s.art)}" alt="">${s.paused?`<span class="poster-pause" aria-label="${t("Lecture en pause","Playback paused")}">Ⅱ</span>`:""}</div>`:""}
+    ${c.icons?`<div class="media-flags" aria-label="${music?t("État du flux audio","Audio stream status"):t("État du flux audio et vidéo","Audio and video stream status")}">${music?"":indicator("video",iconState("video"))}${indicator("audio",iconState("audio"))}</div>`:""}
+    <div class="info">
     <div class="who">${c.avatar?`<img class="avatar" src="${art(s.avatar)}" alt="">`:""}${h(alias(s))}</div>
-    ${parts.length?`<div class="media-title">${h(parts[0])}</div>`:""}${parts.length>1?`<div class="media-sub">${h(parts.slice(1).join(" · "))}</div>`:""}
-    ${c.icons?`<div class="chips">${music?"":indicator("video",iconState("video"))}${indicator("audio",iconState("audio"))}</div>`:""}
+    ${mediaMarkup(s)}
     ${c.progress?`<div class="progress"><i style="width:${s.progress}%"></i></div>`:""}
     ${c.progress||s.paused||c.end&&!music?`<div class="times"><span>${c.progress||c.end&&!music?music?`2:17${c.remaining?" / −1:43":""}`:`38:42${c.progress&&c.remaining?" / −22:36":""}`:""}</span>${s.paused?`<span class="paused">${t("En pause","Paused")}</span>`:c.end&&!music?`<span>${t("Fin à","Ends at")} 22:41</span>`:""}</div>`:""}
     ${bits?`<div class="footer chips">${bits}</div>`:""}</div></article>`;
@@ -483,9 +556,9 @@ function arm(){
 }
 function displayedRows(key){
   const rows=c.lists[key];
-  if(key!=="footer"||legacyVideo())return rows;
-  const internal=["quality","bitrate","codecs"], anchor=rows.find(r=>internal.includes(r.id));
-  return rows.filter(r=>r===anchor||!internal.includes(r.id));
+  if(key!=="footer"||!footerUsesBlock())return rows;
+  const anchor=rows.find(r=>technicalSlots.includes(r.id));
+  return rows.filter(r=>r===anchor||!technicalSlots.includes(r.id));
 }
 function move(key,from,to){
   const shown=displayedRows(key), original=c.lists[key];
@@ -494,7 +567,7 @@ function move(key,from,to){
   reordered.splice(to,0,item);
   if(key==="footer"&&shown!==original){
     let i=0;
-    const anchor=shown.find(r=>["quality","bitrate","codecs"].includes(r.id));
+    const anchor=shown.find(r=>technicalSlots.includes(r.id));
     let saved=original.map(r=>shown.includes(r)?reordered[i++]:r);
     const earlier=saved.slice(0,saved.indexOf(anchor)).filter(r=>!shown.includes(r));
     saved=saved.filter(r=>!earlier.includes(r));
@@ -511,7 +584,7 @@ function refresh(heading=false){refreshEditor(heading);refreshPreview();arm();}
 document.addEventListener("click",e=>{
   const button=e.target.closest("button");
   if(!button)return;
-  if(button.dataset.page){page=button.dataset.page;editing="";refresh(true);return;}
+  if(button.dataset.page){if(button.getAttribute("aria-disabled")==="true")return;page=button.dataset.page;editing="";refresh(true);return;}
   const [actionName,id,index,d]=String(button.dataset.action||"").split(":");
   const target=String(button.dataset.action||"").slice(actionName.length+1);
   switch(actionName){
@@ -527,7 +600,7 @@ document.addEventListener("click",e=>{
     case "reset-format":delete c.colors[c.formatId];break;
     case "reset-formats":c.colors={};break;
     case "style":
-      if(!c.harmonized)c.techStyle=id;
+      if(!c.harmonized)c.legacyTechStyle=id;
       else if(c.styleMode==="common")c.allStyle=id;
       else c[`${styleTarget}Style`]=id;
       break;
@@ -542,12 +615,19 @@ const changingColor = el => el.type==="color"||el.hasAttribute("data-hex");
 function control(e,live=false){
   const el=e.target, {ui,k,media:medium,rowCheck,badge,id,formatColor}=el.dataset;
   if(live&&el.type!=="color")return;
-  const selector = [...el.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("")+(changingColor(el)?`[type="${el.type}"]`:"");
+  const selector = [...el.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("")+
+    (changingColor(el)?`[type="${el.type}"]`:el.type==="radio"?`[value="${CSS.escape(el.value)}"]`:"");
   if(el.type==="number"&&(el.value===""||!el.checkValidity())){el.reportValidity();return;}
   if(changingColor(el)&&!/^#[a-f0-9]{6}$/i.test(el.value)){el.reportValidity();return;}
   const value=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;
   if(ui){
-    if(ui==="kind"){kind=value;c=configs[kind];page="home";editing="";styleTarget="tech";slide=0;refreshChrome();}
+    if(ui==="kind"||ui==="profile"){
+      if(ui==="kind"){kind=value;page="home";}else profile=value;
+      c=configs[profile][kind];editing="";styleTarget="tech";slide=0;refreshChrome();
+    }
+    if(ui==="availability")availability=value;
+    if(ui==="metadataType")metadataType=value;
+    if(ui==="footerType")footerType=value;
     if(ui==="scenario"){scenario=value;slide=0;refreshPreview();return;}
     if(ui==="decision"){decision=value;refreshPreview();return;}
     if(ui==="styleTarget")styleTarget=value;
@@ -556,11 +636,9 @@ function control(e,live=false){
     if(k==="styleMode"||k==="harmonized"||k==="mode")styleTarget="tech";
   }else if(medium)c.media=Object.keys(media).filter(m=>m===medium?value:c.media.includes(m));
   else if(rowCheck){
-    c.lists[rowCheck].find(r=>r.id===id).on=value;
-    if(rowCheck==="video"){
-      if(id==="resolution"&&legacyVideo())c.lists.footer.find(r=>r.id==="quality").on=value;
-      else c.videoVisibility[id]=value;
-    }
+    if(id==="bitrate"&&["footer","video","audio"].includes(rowCheck))c.bitrate=value;
+    else if(rowCheck==="video")c.videoVisibility[id]=value;
+    else c.lists[rowCheck].find(r=>r.id===id).on=value;
   }else if(badge)(c.badge[id]||={})[badge]=value;
   else if(formatColor)c.colors[c.formatId]=value;
   else return;
