@@ -1,4 +1,4 @@
-/* Tracearr HA Lovelace cards 0.1.20-beta.2 - no external frontend dependencies. */
+/* Tracearr HA Lovelace cards 0.1.20-beta.3 - no external frontend dependencies. */
 (() => {
   "use strict";
   if (customElements.get("tracearr-streams-card")) return;
@@ -2104,6 +2104,25 @@
   class TracearrStreamsCard extends BaseTracearrCard { get _individual() { return false; } }
   class TracearrStreamCard extends BaseTracearrCard { get _individual() { return true; } }
 
+  /*
+   * Settings icon — https://lucide.dev/icons/settings
+   * ISC License
+   * Copyright (c) 2026 Lucide Icons and Contributors
+   *
+   * Permission to use, copy, modify, and/or distribute this software for any
+   * purpose with or without fee is hereby granted, provided that the above
+   * copyright notice and this permission notice appear in all copies.
+   *
+   * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+   * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+   * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+   * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+   * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+   * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+   * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+   */
+  const settingsIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>`;
+
   const editorStyle = `
     :host { display:block; font:inherit; container-type:inline-size; }
     .editor,.editor-panel { display:grid; gap:10px; min-width:0; overflow-wrap:anywhere; }
@@ -2132,6 +2151,8 @@
       inline-size:var(--action-size); block-size:var(--action-size); min-inline-size:0; min-block-size:0; border-radius:7px; }
     .editor button.layout-gear { --action-size:var(--layout-size); align-self:center; }
     .icon-action svg { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.5; }
+    .icon-action.gear svg { width:var(--gear-size,20px); height:var(--gear-size,20px);
+      stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
     .icon-action[aria-expanded=true],.icon-action:not(:disabled):not([aria-disabled=true]):hover {
       background:color-mix(in srgb,var(--accent-color,#0097a7) 15%,var(--card-background-color,transparent));
       border-color:var(--accent-color,#0097a7); }
@@ -2145,7 +2166,7 @@
     @container (max-width:420px) { .layout-options { grid-template-columns:minmax(0,1fr); } }
     @container (max-width:340px) { .editor-menu,.layout-options,.style-options,.columns { grid-template-columns:minmax(0,1fr)!important; } }
     @media (any-pointer:coarse), (max-width:600px) {
-      .editor { --action-size:44px; --layout-size:44px; }
+      .editor { --action-size:44px; --layout-size:44px; --gear-size:22px; }
     }
     @container (max-width:380px) {
       .editor { --action-size:44px; --layout-size:44px; }
@@ -2326,7 +2347,7 @@
       return list+`<button type="button" data-badge-add ${this._entityRows().length>=20?"disabled":""}>${this._t("Ajouter un badge Home Assistant","Add a Home Assistant badge")}</button>`;
     }
     _gear(attr,label,layout=false) {
-      return `<button type="button" class="gear icon-action${layout?" layout-gear":""}" ${attr} title="${E(label)}" aria-label="${E(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l1 3 3 1 2 3-2 2 1 3-3 3-3-1-2 3-4-1v-3l-3-2 1-4 3-1z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+      return `<button type="button" class="gear icon-action${layout?" layout-gear":""}" ${attr} title="${E(label)}" aria-label="${E(label)}">${settingsIcon}</button>`;
     }
     _emit() {
       this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:this._raw},bubbles:true,composed:true}));
