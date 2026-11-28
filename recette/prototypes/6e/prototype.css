@@ -34,7 +34,6 @@ fieldset{margin:0;padding:0;border:0;min-inline-size:0}legend{font-weight:650;pa
 .back{justify-self:start;color:var(--accent);font-weight:700}
 .menu button,.styles button{text-align:start;display:grid;gap:3px;background:var(--soft);min-width:0}
 .menu strong,.styles strong{display:block}.menu small{color:var(--muted)}
-[aria-disabled=true]{opacity:.72;cursor:default}.menu button[aria-disabled=true]:hover{border-color:var(--line)}
 .choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .choice-tile{display:flex;align-items:center;gap:5px;flex:1 1 88px;min-width:0;min-height:42px;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer}
 .choice-tile:has(:checked){border-color:var(--accent);background:var(--accent-soft);font-weight:700}
@@ -42,11 +41,23 @@ fieldset{margin:0;padding:0;border:0;min-inline-size:0}legend{font-weight:650;pa
 .layout-art{width:31px;height:26px;display:grid;gap:2px;align-content:center;flex:none;color:var(--accent)}
 .layout-art i{display:block;height:6px;border:1px solid currentColor;border-radius:2px;background:var(--paper)}
 .layout-art.carousel i{height:13px}.layout-art b{text-align:center;font-size:9px;line-height:8px;letter-spacing:1px}
+.layout-tile{display:flex;align-items:stretch;flex:1 1 125px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.layout-tile:has(:checked){border-color:var(--accent);background:var(--accent-soft)}
+.layout-tile .choice-tile{border:0;background:none}
+.layout-tile .choice-tile>span:last-child{white-space:nowrap}
+.layout-tile:has(.carousel-gear) .choice-tile>span:last-child{margin-inline-start:auto}
+.layout-tile .carousel-gear{display:grid;place-items:center;align-self:center;flex:none;width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--accent)}
+.carousel-gear[aria-disabled=true]{opacity:.55;cursor:default}
+.transcode-options{display:grid;gap:6px;margin:5px 0 8px}
+.transcode-options .choice-tile{align-items:flex-start;padding:8px;gap:9px}
+.transcode-options input{margin-top:4px}
+.transcode-label{display:grid;gap:3px;min-width:0}
+.transcode-label small{font-weight:400;color:var(--muted)}
 [aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)!important}
 .rows{display:grid;gap:5px}.row{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--soft);padding:4px 5px 4px 8px}.row[data-hidden=true] .row-label{color:var(--muted)}.row-label{flex:1;min-width:0}.row .actions{justify-content:flex-end;gap:4px}.row button{min-height:36px;min-width:34px;padding:4px 7px}.grip{cursor:grab;color:var(--muted);padding:3px;user-select:none}.row.drop{outline:2px dashed var(--accent)}
 .badge-detail{padding:10px;border:1px solid var(--line);border-radius:9px;display:grid;gap:7px}
 .row .detail-button{display:grid;place-items:center;width:44px;min-height:44px;padding:0}
-.detail-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.detail-button svg,.carousel-gear svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 .detail-button[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}
 .below-example{padding:8px;background:var(--soft);border-radius:8px}
 .footer-block,.technical-block{min-width:0;max-width:100%}.technical-block.separated{display:grid;gap:4px}
@@ -97,4 +108,5 @@ fieldset{margin:0;padding:0;border:0;min-inline-size:0}legend{font-weight:650;pa
 @media(max-width:760px){.bench{grid-template-columns:minmax(0,1fr);max-width:550px}aside{position:static}}
 @media(pointer:coarse){.row button{min-height:44px;min-width:44px}}
 @container(max-width:395px){.styles{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.row .actions{gap:3px}.row .detail-button{font-size:12px}.slides{grid-template-columns:minmax(0,1fr)}}
-@container(max-width:305px){.menu{grid-template-columns:minmax(0,1fr)}.row{flex-wrap:wrap}}
+@container(max-width:395px){.layout-tile .choice-tile{padding-inline:4px;gap:4px}.layout-art{width:21px}}
+@container(max-width:305px){.menu{grid-template-columns:minmax(0,1fr)}.row{flex-wrap:wrap}.layout-tile{flex-basis:100%}}

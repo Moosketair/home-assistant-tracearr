@@ -22,13 +22,13 @@ const pages = {
   filters:["Lectures et filtres","Streams and filters","Serveur, utilisateur et tri","Server, user and sorting"],
   appearance:["Apparence","Appearance","Illustrations, fond et taille","Artwork, surface and sizing"],
   header:["En-tête","Header","Statistiques et entités HA","Stats and HA entities"],
-  info:["Informations de lecture","Playback information","Identité et progression","Identity and progress"],
+  info:["Lecteur et progression","Viewer and progress","Identité, avatar, temps restant et indicateurs","Identity, avatar, remaining time and indicators"],
   metadata:["Titres et métadonnées","Titles and metadata","Films, séries et musique","Movies, TV and music"],
-  below:["Informations sous la progression","Information below progress","Serveur, appareil et badges","Server, device and badges"],
+  below:["Détails du flux","Stream details","Serveur, appareil, résolution, codecs et débits","Server, device, resolution, codecs and bitrates"],
   styles:["Styles des badges","Badge styles","Les trois familles","All three badge families"],
-  carousel:["Carrousel","Carousel","Navigation et animation","Navigation and animation"],
   network:["Réseau","Network","Périmètre et exceptions","Scope and overrides"],
 };
+const carouselTitle = ["Configuration du carrousel","Carousel settings"];
 const instances = {auto:["Automatique","Automatic"],studio:["Studio · Plex et Jellyfin","Studio · Plex and Jellyfin"],annex:["Annexe · Emby","Annex · Emby"]};
 const profiles = {new:["Nouvelle carte · Premium","New card · Premium"],legacy:["Carte existante · Classique","Existing card · Classic"],compact:["Carte existante · YAML compact","Existing card · compact YAML"]};
 const entities = { "sensor.room_temperature":["Température du salon","Living room temperature"],"counter.requests":["Demandes Seerr","Seerr requests"],"binary_sensor.media_online":["Serveur multimédia en ligne","Media server online"]};
@@ -62,7 +62,8 @@ const init = profile => ({
   compact:profile==="compact",poster:true,posterSize:100,fontSize:14,surface:"soft",blur:26,overlay:72,edge:"rounded",edgeWidth:4,palette:"theme",paletteColor:"#00bcd4",
   avatar:true,progress:true,remaining:true,end:false,icons:true,episodeStyle:"short",
   harmonized:profile==="new",styleMode:"common",allStyle:"premium",headerStyle:"premium",techStyle:"premium",indicatorStyle:"premium",legacyTechStyle:"classic",
-  layout:"compact",transMode:"",formatColors:true,formatId:"4k",colors:{},videoOrder:false,videoVisibility:{},
+  layout:"compact",...(profile==="new"?{transMode:"source_to_destination"}:{}),
+  formatColors:true,formatId:"4k",colors:{},videoOrder:false,videoVisibility:{},
   visible:1,auto:false,interval:7,hover:false,arrows:true,mouse:true,transition:"slide",duration:600,
   bitrate:false,scope:"both",locations:"",aliases:"",avatars:"",
   names:true,positive:false,blink:false,period:2,headerColorMode:"inherit",headerColor:"#00bcd4",zeroMode:"normal",zeroColor:"#576574",
@@ -110,12 +111,22 @@ const targets = s => {
   const original=streams.find(x=>s==="account"?`${x.server}:${x.user}`===saved:x.id===saved);
   return keepSaved(choices,saved,s==="server"?serverName[saved]||saved:original?(s==="account"?`${serverName[original.server]} · ${original.user}`:original.title):saved);
 };
-const layoutOptions = {list:["Liste","List"],carousel:["Carrousel","Carousel"]};
-function choices(key,label,values,value,visual=false){
-  return `<fieldset><legend>${h(tr(label))}</legend><div class="choices ${visual?"layout-choices":""}">${
-    options(values).map(([id,text])=>`<label class="choice-tile"><input type="radio" name="${key}" ${visual?'data-k="mode"':`data-ui="${key}"`} value="${id}" ${id===value?"checked":""}>
-      ${visual?`<span class="layout-art ${id}" aria-hidden="true"><i></i>${id==="list"?"<i></i><i></i>":"<b>‹ · ›</b>"}</span>`:""}<span>${h(text)}</span></label>`).join("")
+function choices(key,label,values,value){
+  return `<fieldset><legend>${h(tr(label))}</legend><div class="choices">${
+    options(values).map(([id,text])=>`<label class="choice-tile"><input type="radio" name="${key}" data-ui="${key}" value="${id}" ${id===value?"checked":""}>
+      <span>${h(text)}</span></label>`).join("")
   }</div></fieldset>`;
+}
+function layoutChoices(){
+  const unavailable = t("Sélectionnez Carrousel pour ouvrir ses réglages.","Select Carousel to open its settings.");
+  return `<fieldset><legend>${t("Disposition de la carte","Card layout")}</legend><div class="choices layout-choices">${
+    options({list:["Liste","List"],carousel:["Carrousel","Carousel"]}).map(([id,text])=>`<div class="layout-tile">
+      <label class="choice-tile"><input type="radio" name="mode" data-k="mode" value="${id}" ${id===c.mode?"checked":""}>
+      <span class="layout-art ${id}" aria-hidden="true"><i></i>${id==="list"?"<i></i><i></i>":"<b>‹ · ›</b>"}</span><span>${text}</span></label>
+      ${id==="carousel"?`<button type="button" class="carousel-gear" data-action="carousel-settings" aria-label="${tr(carouselTitle)}"
+        title="${isCarousel()?tr(carouselTitle):unavailable}" ${isCarousel()?'':'aria-disabled="true" aria-describedby="carousel-unavailable"'}>${gearIcon}</button>`:""}
+    </div>`).join("")
+  }</div>${isCarousel()?"":`<p class="hint" id="carousel-unavailable">${unavailable}</p>`}</fieldset>`;
 }
 function home(){
   const sel = {recent:["Choisir automatiquement une lecture","Choose a stream automatically"],account:["Suivre un compte utilisateur","Follow a user account"],server:["Suivre un serveur multimédia","Follow a media server"],stream:["Afficher une session précise","Show a specific session"]};
@@ -128,7 +139,7 @@ function home(){
   }[c.selection];
   const instanceChoices=options(Object.fromEntries(["auto",...availableInstances()].map(id=>[id,instances[id]])));
   return block("Configuration essentielle","Essential settings",
-    kind==="group"?choices("mode",["Disposition de la carte","Card layout"],layoutOptions,c.mode,true):select("selection",["Quelle lecture afficher ?","Which stream to display?"],options(sel))+hint(...targetHint),
+    kind==="group"?layoutChoices():select("selection",["Quelle lecture afficher ?","Which stream to display?"],options(sel))+hint(...targetHint),
     kind==="single" && target ? select(...target,[["",t("Choisir…","Choose…")],...targets(c.selection)]) : "",
     mediaChecks(), bool("paused","Inclure les lectures en pause","Include paused streams"),
     grid(bool("header","Afficher l’en-tête","Show header"),c.header?bool("titleOn","Afficher le titre","Show title"):""),
@@ -137,10 +148,8 @@ function home(){
     c.empty==="message"?field("emptyText","Message personnalisé (facultatif)","Custom message (optional)"):"",
     availableInstances().length>1||c.instance!=="auto"?select("instance",["Instance Tracearr","Tracearr instance"],keepSaved(instanceChoices,c.instance,instances[c.instance]?tr(instances[c.instance]):c.instance))+
       hint("Une instance est une installation de Tracearr, capable de gérer plusieurs serveurs Plex, Jellyfin ou Emby. Automatique (ou une instance indisponible) utilise la première instance disponible sans modifier le choix mémorisé.","An instance is a Tracearr installation and can manage several Plex, Jellyfin or Emby servers. Automatic (or an unavailable instance) uses the first available instance without changing the saved choice."):"")+
-    block("Réglages détaillés","Detailed settings",`<nav class="menu" aria-label="${t("Catégories","Categories")}">${Object.entries(pages).filter(([id])=>id!=="carousel"||kind==="group").map(([id,[fr,en,fr2,en2]])=>{
-      const disabled=id==="carousel"&&!isCarousel();
-      return `<button data-page="${id}" ${disabled?'aria-disabled="true"':""}><strong>${h(t(fr,en))} <span aria-hidden="true">›</span></strong><small>${h(disabled?t("Choisir Carrousel dans Disposition.","Choose Carousel under Card layout."):t(fr2,en2))}</small></button>`;
-    }).join("")}</nav>`);
+    block("Réglages détaillés","Detailed settings",`<nav class="menu" aria-label="${t("Catégories","Categories")}">${Object.entries(pages).map(([id,[fr,en,fr2,en2]])=>
+      `<button data-page="${id}"><strong>${h(t(fr,en))} <span aria-hidden="true">›</span></strong><small>${h(t(fr2,en2))}</small></button>`).join("")}</nav>`);
 }
 function filters(){
   const available=instanceStreams();
@@ -177,9 +186,10 @@ function rowList(key, labels, {toggle=true,detail=false, rows=c.lists[key], chec
       ${detail&&editing===r.id?badgeDetail(r.id,label,entity):""}`;
   }).join("")}</div>`;
 }
+const gearIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.7 2.7 2 .9 2.5-1.3 2 3.5-2 1.8v2.8l2 1.8-2 3.5-2.5-1.3-2 .9L14 21h-4l-.7-2.7-2-.9-2.5 1.3-2-3.5 2-1.8v-2.8l-2-1.8 2-3.5 2.5 1.3 2-.9z"/><circle cx="12" cy="12" r="3"/></svg>';
 function gear(id,label){
   const name=h(`${t("Personnaliser","Customize")} — ${label}`);
-  return `<button type="button" data-action="edit:${id}" class="detail-button" aria-expanded="${editing===id}" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.7 2.7 2 .9 2.5-1.3 2 3.5-2 1.8v2.8l2 1.8-2 3.5-2.5-1.3-2 .9L14 21h-4l-.7-2.7-2-.9-2.5 1.3-2-3.5 2-1.8v-2.8l-2-1.8 2-3.5 2.5 1.3 2-.9z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+  return `<button type="button" data-action="edit:${id}" class="detail-button" aria-expanded="${editing===id}" aria-label="${name}" title="${name}">${gearIcon}</button>`;
 }
 const reorderHint = () => hint("Les lignes masquées restent dans l’ordre. Déplacez-les avec la poignée ou les boutons ↑ ↓.","Hidden rows keep their place in the order. Move them with the handle or the ↑ ↓ buttons.");
 function info(){
@@ -322,6 +332,22 @@ function styleCard(key){
     ${pill("tech","4K","#dcab40",key==="technical"?"3840 × 2160":"", "",tr(families.tech),key)}
     ${indicator("audio","transcode",key)}</span></button>`;
 }
+function transcodeChoices(){
+  const badge = (text,id,tone) => pill("tech",text,fmtTone(id,tone));
+  const sourceRes = badge("4K","4k","#dcab40"), outputRes = badge("1080p","1080p","#5991e8");
+  const sourceAudio = badge("ATMOS","atmos","#a779e8"), outputAudio = badge("AAC","aac","#8894a3");
+  const examples = [
+    ["destination",t("Destination uniquement","Destination only"),t("Affiche uniquement les caractéristiques de sortie disponibles.","Shows only available output details."),outputRes,outputAudio],
+    ["source_to_destination",t("Source → destination","Source → destination"),t("Montre les transformations effectuées.","Shows what changed during transcoding."),`${sourceRes} → ${outputRes}`,`${sourceAudio} → ${outputAudio}`],
+  ];
+  return `<fieldset class="transcode-choices"><legend>${t("Présentation du transcodage","Transcode display")}</legend>
+    <div class="transcode-options">${examples.map(([value,title,description,video,audio])=>`<label class="choice-tile">
+      <input type="radio" name="transMode" value="${value}" data-k="transMode" ${c.transMode===value?"checked":""} aria-label="${title}" aria-describedby="trans-${value}">
+      <span class="transcode-label"><strong>${title}</strong><small id="trans-${value}">${description}</small>
+        <span class="chips" aria-hidden="true"><span class="inline">${video}</span><span aria-hidden="true">—</span><span class="inline">${audio}</span></span></span>
+    </label>`).join("")}</div>
+    ${!c.transMode?`<p class="note" data-trans-unchanged>${t("La présentation actuelle est conservée jusqu’au choix d’un nouveau mode.","The current presentation is preserved until you choose a new mode.")}</p>`:""}</fieldset>`;
+}
 function stylesPage(){
   const id = c.formatId;
   const group = Object.keys(colorGroups).find(k=>colorGroups[k].split(" ").includes(id));
@@ -333,8 +359,8 @@ function stylesPage(){
     !c.harmonized?hint("Sans harmonisation, les choix ci-dessous ne modifient que le style technique.","Without harmonization, these choices only change the technical style."):"",
     `<div class="styles">${Object.keys(styles).map(styleCard).join("")}</div>`)+
     block("Présentation technique","Technical display",select("layout",["Disposition des badges techniques","Technical badge layout"],options({compact:["Compacte","Compact"],separate:["Séparée par groupe","Separate by group"]})),
-      select("transMode",["Présentation du transcodage","Transcode display"],[["",t("Comportement historique (non renseigné)","Historical behavior (not set)")],...options({destination:["Destination uniquement","Destination only"],source_to_destination:["Source → destination","Source → destination"]})]),
-      hint("Historique : vidéo avec priorité aux valeurs historiques ; musique en comparaison. Destination inconnue : aucune valeur de sortie n’est inventée.","Historical: video uses legacy value preferences; music compares. No output value is invented if the destination is unknown."))+
+      transcodeChoices(),
+      hint("Si seule la source est connue, elle peut être affichée en comparaison. Aucune valeur de sortie n’est inventée.","When only the source is known, comparison can show it. No output value is invented."))+
     (activeStyle("tech")==="classic"?"":block("Couleurs techniques","Technical colors",bool("formatColors","Couleurs par format","Format colors"),
       c.formatColors?select("formatId",["Format à personnaliser","Format to customize"],formatOptions)+
         color("format","Couleur particulière","Custom color",c.colors[id]||catalogExceptions[id]||catalog[group],'data-format-color="true"')+
@@ -343,7 +369,7 @@ function stylesPage(){
 const views = {home,filters,appearance,header:headerPage,info,metadata,below,styles:stylesPage,carousel,network};
 function refreshEditor(focus=false){
   if(page==="carousel"&&!isCarousel()) page="home";
-  const title=page==="home"?t("Configurer la carte","Configure card"):t(pages[page][0],pages[page][1]);
+  const title=page==="home"?t("Configurer la carte","Configure card"):tr(page==="carousel"?carouselTitle:pages[page].slice(0,2));
   $("editor").innerHTML=`<div class="head">${page==="home"?"":action("home",t("← Accueil","← Home"),'class="back"')}
     <p class="eyebrow">${t("Configuration Lovelace · maquette","Lovelace configuration · prototype")}</p><h1 id="page-title" tabindex="-1">${h(title)}</h1>
     <p class="muted">${kind==="group"?t("Carte groupée","Grouped card"):t("Carte individuelle","Single-stream card")}</p></div>${views[page]()}`;
@@ -352,7 +378,7 @@ function refreshEditor(focus=false){
 function refreshChrome(){
   document.documentElement.lang=lang;
   document.documentElement.dataset.theme=theme;
-  $("subtitle").textContent=t("6E.3.B · prototype interactif","6E.3.B · interactive prototype");
+  $("subtitle").textContent=t("6E.3.C · prototype interactif","6E.3.C · interactive prototype");
   $("toolbar").innerHTML=
     `<select data-ui="kind" aria-label="${t("Type de carte","Card type")}"><option value="group" ${kind==="group"?"selected":""}>${t("Carte groupée","Grouped card")}</option><option value="single" ${kind==="single"?"selected":""}>${t("Carte individuelle","Single-stream card")}</option></select>`+
     action("lang",lang==="fr"?"English":"Français")+action("theme",theme==="dark"?t("Thème clair","Light theme"):t("Thème sombre","Dark theme"));
@@ -584,11 +610,15 @@ function refresh(heading=false){refreshEditor(heading);refreshPreview();arm();}
 document.addEventListener("click",e=>{
   const button=e.target.closest("button");
   if(!button)return;
-  if(button.dataset.page){if(button.getAttribute("aria-disabled")==="true")return;page=button.dataset.page;editing="";refresh(true);return;}
+  if(button.dataset.page){page=button.dataset.page;editing="";refresh(true);return;}
   const [actionName,id,index,d]=String(button.dataset.action||"").split(":");
   const target=String(button.dataset.action||"").slice(actionName.length+1);
   switch(actionName){
-    case "home":{const previous=page;page="home";editing="";refresh();$("editor").querySelector(`[data-page="${previous}"]`)?.focus();return;}
+    case "home":{
+      const previous=page;page="home";editing="";refresh();
+      $("editor").querySelector(previous==="carousel"?'[data-action="carousel-settings"]':`[data-page="${previous}"]`)?.focus();return;
+    }
+    case "carousel-settings":if(isCarousel()){page="carousel";refresh(true);}return;
     case "lang":lang=lang==="fr"?"en":"fr";refreshChrome();refresh();$("toolbar").querySelector('[data-action="lang"]')?.focus();return;
     case "theme":theme=theme==="dark"?"light":"dark";refreshChrome();refresh();$("toolbar").querySelector('[data-action="theme"]')?.focus();return;
     case "next":case "prev":step(actionName==="next"?1:-1);$("preview").querySelector(`[data-action="${actionName}"]`)?.focus();arm();return;
