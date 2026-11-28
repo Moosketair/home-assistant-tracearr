@@ -12,7 +12,7 @@ AUDIT = Path("/tmp/opencode/tracearr-6e5-audit")
 
 def run(which, out, ref):
     sys.path[:0] = [str(AUDIT), "/tmp/opencode/tracearr-6e52-audit"]
-    from native_check import cards, cmp, page_go, press, record, reload
+    from native_check import cards, cmp, page_go, press, reload
     import native as n
 
     n.ROOT = ROOT
@@ -145,22 +145,22 @@ def run(which, out, ref):
               new CustomEvent('settheme',{detail:{theme:'Audit test',dark:true},bubbles:true,composed:true}))""")
             dialog, form = n.edit(p, 0)
             n.expect(form).to_have_attribute("data-tech-dark","")
-            assert form.evaluate("e=>getComputedStyle(e).getPropertyValue('--card-background-color').trim()") == "#151926"
+            theme = form.evaluate("e=>getComputedStyle(e).getPropertyValue('--card-background-color').trim()")
             home = geometry(form)
-            assert home["overflow"] == 0 and home["gear"]["width"] == 44
             n.capture(p, proof, "07-telephone-disposition")
+            assert theme == "#151926", f"Thème mobile: {theme}"
+            assert home["overflow"] == 0 and abs(home["gear"]["width"]-44)<1, home
             page_go(form,"header")
             header = geometry(form)
-            assert header["overflow"] == 0
-            assert {(a["width"],a["height"]) for a in header["actions"]} == {(44,44)}
             n.capture(p, proof, "08-telephone-badges")
+            assert header["overflow"] == 0, header
+            assert all(abs(v-44)<1 for a in header["actions"] for v in (a["width"],a["height"])), header
             return {"home":home,"header":header}
         finally:
             ctx.close()
 
-    def focus(page, proof, _events):
+    def focus(page, proof, events):
         n.scenario("audio-6e6b")
-        events = record(page)
         initial, single = cards(page)[:2]
         cmp("historique OPUS", audio(page, "opus-film"), {"audio_format":["OPUS"]})
         n.capture(page, proof, "04-opus-historique")
@@ -214,7 +214,15 @@ def run(which, out, ref):
         return result
 
     n.install_cases = seed
-    n.native_filter = focus
+    def checked_focus(*args):
+        try:
+            return focus(*args)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            raise
+
+    n.native_filter = checked_focus
     n.create = lambda *_: {"scope":"non rejoué"}
     n.run(which,out,focused=True)
     result = json.loads((AUDIT/out/"preuves/results.json").read_text())

@@ -2107,7 +2107,7 @@
   const editorStyle = `
     :host { display:block; font:inherit; container-type:inline-size; }
     .editor,.editor-panel { display:grid; gap:10px; min-width:0; overflow-wrap:anywhere; }
-    .editor { padding:8px 0; color:var(--primary-text-color); --action-size:34px; --layout-size:38px; }
+    .editor { padding:8px 0; color:var(--primary-text-color); --action-size:34px; --layout-size:36px; }
     .editor h2,.editor h3,.editor p { margin:0; }
     .editor h2 { font-size:1.35em; } .editor h3 { font-size:1em; }
     .editor button { font:inherit; color:inherit; background:var(--secondary-background-color,transparent);
@@ -2142,6 +2142,7 @@
     .samples { align-items:center; } .samples .technical { flex:0 1 auto; }
     .editor-pill { display:inline-block; border-radius:20px; padding:4px 9px; background:var(--pill-bg); color:var(--pill-text); }
     .editor-note { border-inline-start:3px solid var(--accent-color,#0097a7); padding-inline-start:8px; }
+    @container (max-width:420px) { .layout-options { grid-template-columns:minmax(0,1fr); } }
     @container (max-width:340px) { .editor-menu,.layout-options,.style-options,.columns { grid-template-columns:minmax(0,1fr)!important; } }
     @media (pointer:coarse) { .editor { --action-size:44px; --layout-size:44px; } }
     details { border:1px solid var(--divider-color,#8885); border-radius:10px; overflow:hidden; }
