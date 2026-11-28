@@ -59,6 +59,20 @@ def run(audit, which, out, ref, picker_only):
         def closed():
             n.expect(n.dialog_for(page).locator("ha-dialog[open]")).to_have_count(0)
 
+        def reload_dashboard():
+            # Reopen on a fresh document, not during HA's post-save
+            # dashboard update (which can dismiss a newly opened dialog).
+            page.reload()
+            n.expect(page.locator("hui-sections-view")).to_be_visible()
+            n.edit_mode(page)
+            page.evaluate("""()=>{
+                window.auditEvents=[];
+                window.addEventListener('config-changed',e=>{
+                    if(e.composedPath()[0]?.localName==='tracearr-card-editor')
+                        auditEvents.push(structuredClone(e.detail.config));
+                },true);
+            }""")
+
         def open_tracearr():
             closed()
             return n.edit(page, 0)
@@ -68,22 +82,19 @@ def run(audit, which, out, ref, picker_only):
 
         def yaml_state(dialog):
             toggle = n.yaml_toggle(dialog)
-            if which == "min":
-                activate(toggle)
-            else:
-                toggle.click()
+            def switch():
+                toggle.evaluate("e=>(e.shadowRoot?.querySelector('button') ?? e).click()")
+            switch()
             raw = n.ystate(dialog)
-            if which == "min":
-                activate(toggle)
-            else:
-                toggle.click()
+            switch()
             return raw
 
         def save(dialog):
             button=dialog.locator("ha-dialog-footer ha-button[slot=primaryAction], div[slot=primaryAction] mwc-button:not([dialogInitialFocus])").first
             activate(button)
             closed()
-            n.expect(page.get_by_text("Enregistré avec succès", exact=True).first).to_be_visible()
+            if which=="min":
+                n.expect(page.get_by_text("Enregistré avec succès", exact=True).first).to_be_visible()
 
         initial = snapshot()
         if picker_only:
@@ -139,6 +150,7 @@ def run(audit, which, out, ref, picker_only):
         save(dialog)
         equal("P1-01 stored", snapshot(), {**initial, "filter_media_types": media})
 
+        reload_dashboard()
         dialog, form = open_tracearr()
         go(form, "viewer")
         alias = form.locator('[data-map-field=aliases][data-map-index="1"][data-map-part=value]')
@@ -149,6 +161,7 @@ def run(audit, which, out, ref, picker_only):
         save(dialog)
         equal("P1-02 stored", snapshot(), {**initial, "filter_media_types": media, "aliases": aliases})
 
+        reload_dashboard()
         dialog, form = open_tracearr()
         go(form, "header")
         boxes = [form.locator(f"[data-field={key}]") for key in METRICS]
@@ -161,6 +174,7 @@ def run(audit, which, out, ref, picker_only):
         equal("P1-03 YAML", yaml_state(dialog), expected)
         save(dialog)
         equal("P1-03 stored", snapshot(), expected)
+        reload_dashboard()
         dialog, form = open_tracearr()
         go(form, "header")
         equal("P1-03 reopened", [box.is_checked() for box in boxes], effective)

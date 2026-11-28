@@ -2183,7 +2183,8 @@
     _focusSelector() {
       const el=this.shadowRoot.activeElement;
       if (!el) return "";
-      const attrs=[...el.attributes].filter(a=>a.name.startsWith("data-"));
+      const attrs=[...el.attributes].filter(a=>a.name.startsWith("data-")&&
+        !(a.name==="data-map-index"&&el.hasAttribute("data-map-key")));
       return attrs.length ? el.localName+attrs.map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("")+
         (el.type==="radio" ? `[value="${CSS.escape(el.value)}"]` : "") : el.id ? `#${CSS.escape(el.id)}` : "";
     }
@@ -2458,6 +2459,8 @@
         for (const row of group.querySelectorAll("[data-mapping-row]")) {
           let key=keys[Number(row.dataset.mappingRow)];
           const keyInput=row.querySelector('[data-map-part="key"]'), valueInput=row.querySelector('[data-map-part="value"]');
+          const markKey=()=>{ keyInput.dataset.mapKey=valueInput.dataset.mapKey=JSON.stringify(key); };
+          markKey();
           keyInput.addEventListener("input",()=>keyInput.setCustomValidity(""));
           keyInput.addEventListener("change",()=>{
             if (this._rendering || keyInput.value===keyInput.defaultValue) return;
@@ -2469,6 +2472,7 @@
             }
             this._edit({[field]:Object.fromEntries(entries.map(([k,v])=>[k===key?next:k,v]))},undefined,false);
             key=next;
+            markKey();
             keyInput.defaultValue=next;
           });
           valueInput.addEventListener("change",()=>{

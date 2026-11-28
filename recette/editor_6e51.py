@@ -118,6 +118,19 @@ def run(browser):
         emitted({"type": TYPE, **OTHER, "aliases": next_text})
         assert resolve()[2] == name
 
+    # Integer-like keys are enumerated before other keys after a redraw.
+    # A passive redraw must restore the draft to the same row, not the old index.
+    load({"type": TYPE, "aliases": {"Camille": "Nom", "alice": "Alice"}})
+    loc("[data-page=viewer]").click()
+    leave(map_input("aliases", 1, "key"), "42")
+    map_input("aliases", 0).fill("Nouveau nom")
+    page.evaluate("editor.hass={...hassFixture,language:'en'}")
+    assert map_input("aliases", 0).input_value() == "Alice"
+    assert map_input("aliases", 1).input_value() == "Nouveau nom"
+    map_input("aliases", 1).press("Tab")
+    emitted({"type": TYPE, "aliases": {"42": "Alice", "Camille": "Nouveau nom"}})
+    page.evaluate("editor.hass=hassFixture")
+
     # Stable reading semantics: all-on only if the old flag is truthy and
     # none of the four individual keys exist. Reopen the emitted YAML.
     for kind in TYPES:
