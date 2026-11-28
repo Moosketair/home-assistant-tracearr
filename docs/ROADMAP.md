@@ -34,7 +34,8 @@ La priorité d’un lot n’est pas une promesse de publication. Garder les issu
 3. **6E.3.B** : après essai de la première maquette (`f4ee102`), [cahier des charges consolidé](CAHIER_DES_CHARGES_6E.md) et [prototype révisé avec captures](../recette/prototypes/6e/README.md), soumis à validation visuelle. Pas de code distribué modifié.
 4. **6E.4 implémenté localement** après validation de 6E.3.C : [recette isolée du véritable frontend](../recette/preuves/6e.4/README.md), sans changement de version.
 5. **6E.5 clos** : FAIL sur `0974b5f`, puis [corrections 6E.5.1](RECETTE_6E51.md) et contre-audit **PASS AVEC RÉSERVES** sur `6c35855`, sans P0/P1 ouvert.
-6. **6E.6.A** : préversion `v0.1.20-beta.1` autorisée, `v0.1.19` reste stable. Essais HACS du mainteneur attendus ; 6E.6.B non engagé.
+6. **6E.6.A** : préversion `v0.1.20-beta.1` publiée et essayée par le mainteneur. `v0.1.19` reste stable.
+7. **6E.6.B** : ergonomie et séparation audio, [recette ciblée et conditions de la bêta 2](RECETTE_6E6B.md). Aucune promotion stable.
 
 La recherche de réglages est reportée jusqu’à évaluation de la nouvelle organisation. La demande amont relative aux pochettes musicales carrées est annoncée comme soumise par le mainteneur (lien à consigner, non bloquant). Le lot musical 6C et ses réserves restent distincts.
 

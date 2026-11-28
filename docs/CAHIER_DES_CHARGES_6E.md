@@ -4,7 +4,7 @@ Base produit : stable `v0.1.19`, `77e5f1fb75470dca670ab47c7a3050d9cfec9c6c`. Bas
 
 **À essayer :** [prototype autonome](../recette/prototypes/6e/index.html) · [instructions et captures](../recette/prototypes/6e/README.md). Le tableau des clés ci-dessous est une correspondance, pas un nouveau schéma YAML.
 
-**6E.4, implémentation.** Le mainteneur a validé 6E.3.C (`d9bf3ca`) et autorisé l’implémentation. Voir [le contrat YAML](CONFIGURATION.md#nouvel-éditeur--bêta-0120-beta1) et [les preuves Chromium du véritable module](../recette/preuves/6e.4/README.md). La recette Home Assistant et le contre-audit relèvent du lot 6E.5, désormais clos.
+**6E.4, implémentation.** Le mainteneur a validé 6E.3.C (`d9bf3ca`) et autorisé l’implémentation. Voir [le contrat YAML](CONFIGURATION.md#nouvel-éditeur--bêta-0120) et [les preuves Chromium du véritable module](../recette/preuves/6e.4/README.md). Le lot 6E.5 est clos. **6E.6.B** affine l’ergonomie et rend le repli audio décrit ci-dessous historique : voir [la séparation audio additive](CONFIGURATION.md#format-codec-et-conteneur-audio-bêta-2).
 
 ## Décisions validées
 

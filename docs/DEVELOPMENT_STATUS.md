@@ -1,12 +1,14 @@
 # État de reprise — stable v0.1.19
 
+**6E.6.B — bêta 2.** Ajustements de l’éditeur proposés après l’essai de la bêta 1 et séparation audio additive. Suivre [la recette ciblée](RECETTE_6E6B.md), [le contrat YAML](CONFIGURATION.md#format-codec-et-conteneur-audio-bêta-2) et le tag `v0.1.20-beta.2` avec sa validation CI. Aucune promotion de `main` ni de la stable.
+
 **6E.5 clos.** Le contre-audit indépendant 6E.5.2 rend **PASS AVEC RÉSERVES** sur `6c35855f6b6ee3b64d708511eeef38a3ad07ce2a` : trois P1 confirmés corrigés, aucun P0/P1 ouvert. Design, harmonisation et éclair validés par le mainteneur.
 
 **6E.6.A — préversion `v0.1.20-beta.1` autorisée.** Seule la bêta est autorisée, depuis `feature/6e-editor-redesign` et sans modification fonctionnelle après audit ; `main` et la stable `v0.1.19` ne bougent pas. Le tag et sa CI font foi. Les [notes bilingues](../CHANGELOG.md#0120-beta1--préversion-de-test--testing-pre-release) détaillent les trois réserves acceptées, l’installation et le retour arrière. Les réserves historiques restent acquises. Les essais du mainteneur précèdent toute décision 6E.6.B ; captures publiques inchangées.
 
 **6E.4.1 — finition locale de l’éclair de transcodage.** Sur `feature/6e-editor-redesign`, base `81bfcbed9769342a89c5d4e3acc02423c0cbb951`. Le tracé plein validé est partagé par les cartes et les aperçus ; aucune condition d’affichage ni aucun contrat YAML ne change. [Recette et trois captures Chromium](../recette/preuves/6e.4.1/README.md). Non publié.
 
-**6E.4 — refonte implémentée.** Sur `feature/6e-editor-redesign`, à partir de la maquette 6E.3.C validée (`d9bf3ca5072f064bbaf0818b57d320ed9affafda`). [Cahier des charges](CAHIER_DES_CHARGES_6E.md), [contrat YAML](CONFIGURATION.md#nouvel-éditeur--bêta-0120-beta1) et [recette Chromium du vrai module](../recette/preuves/6e.4/README.md).
+**6E.4 — refonte implémentée.** Sur `feature/6e-editor-redesign`, à partir de la maquette 6E.3.C validée (`d9bf3ca5072f064bbaf0818b57d320ed9affafda`). [Cahier des charges](CAHIER_DES_CHARGES_6E.md), [contrat YAML](CONFIGURATION.md#nouvel-éditeur--bêta-0120) et [recette Chromium du vrai module](../recette/preuves/6e.4/README.md).
 
 **6E.3.B — prototype révisé localement, validation visuelle attendue.** Sur `feature/6e-editor-redesign`, à partir de `f4ee102` et de la stable `77e5f1fb75470dca670ab47c7a3050d9cfec9c6c` : [cahier des charges consolidé et correspondances](CAHIER_DES_CHARGES_6E.md) et [prototype révisé avec captures Chromium](../recette/prototypes/6e/README.md). Les arbitrages du mainteneur remplacent la première maquette : styles initiaux selon l’origine de la carte, retrait graphique de `compact`, catégories et indicateurs révisés. Aucun changement distribué ni YAML réel ; pas de campagne Core. Ni 6E.4 ni publication ne sont autorisés.
 

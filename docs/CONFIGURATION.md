@@ -4,9 +4,9 @@ Retour au [README](../README.md) · [Historique des versions](../CHANGELOG.md)
 
 Ce guide rassemble les réglages détaillés. Les nouveautés et les anciennes versions sont documentées dans `CHANGELOG.md` ; les options ci-dessous décrivent l'usage courant.
 
-## Nouvel éditeur — bêta 0.1.20-beta.1
+## Nouvel éditeur — bêta 0.1.20
 
-Cette section concerne **la préversion `v0.1.20-beta.1`**. Le reste du guide décrit la stable `v0.1.19`. Voir les [notes de la bêta](../CHANGELOG.md#0120-beta1--préversion-de-test--testing-pre-release) pour l’installation et les limites connues.
+Cette section concerne **les préversions 0.1.20**. Le reste du guide décrit la stable `v0.1.19`. Voir les [notes de la bêta 2](../CHANGELOG.md#0120-beta2--préversion-de-test--testing-pre-release) pour l’installation et les limites connues.
 
 L’accueil contient la disposition (carte groupée) ou la cible (carte individuelle), les médias, les pauses, l’en-tête, le comportement sans lecture et, si nécessaire, l’instance. Pour configurer le carrousel, sélectionner **Carrousel**, puis ouvrir son engrenage. Les sous-pages **Titres et métadonnées** et **Détails du flux** permettent de choisir le média à régler, même s’il est filtré. Utiliser la poignée ou les boutons ↑/↓ pour déplacer les lignes, y compris masquées. **Détails du flux** distingue la position du bloc et l’ordre des badges dans ce bloc ; en Classique historique vidéo, résolution, débit et codecs sont des lignes séparées. **Lecteur et progression** contient les alias et avatars ; **Réseau** ne contient que le périmètre des débits et les exceptions. `compact: true` continue de fonctionner en YAML ; aucune commande graphique ne le modifie.
 
@@ -28,6 +28,19 @@ Dans un bloc modernisé, l’éclair apparaît uniquement si les deux valeurs so
 Retour à `v0.1.19` : les clés d’harmonisation sont sans effet et la position explicite du débit musical n’y est pas reconnue. Une édition par le graphique de cette version peut normaliser l’ordre musical et supprimer le jeton `bitrate` ; conserver le YAML avant un retour de version si nécessaire.
 
 Sur Core 2025.6.0, si le sélecteur d’entité natif n’apparaît pas, saisissez l’identifiant (par exemple `sensor.exemple`) dans le champ manuel du badge.
+
+### Format, codec et conteneur audio (bêta 2)
+
+```yaml
+audio_separation:
+  video: true  # Films, séries et autres médias non musicaux (mêmes réglages)
+  music: true  # Musique
+```
+
+- **Format audio** affiche un format spécifique disponible (par exemple `ATMOS`, `DTS:X`). **Codec audio** affiche le codec transmis (`OPUS`, `AAC`, `FLAC`, `TRUEHD`, etc.). En direct, avec les deux cases cochées, Atmos / TrueHD donne deux badges ; OPUS seul n’en donne qu’un. Le conteneur reste indépendant, y compris s’il porte le même nom que le codec.
+- **Source → destination** peut comparer un format spécifique à un codec de sortie connu. Si un codec source distinct est aussi affiché et converge vers la même sortie, la conversion du codec porte la destination et le format source reste visible séparément. **Destination uniquement** ne montre que les informations de sortie disponibles dans leur catégorie. Une sortie inconnue n’est pas inventée ; en comparaison la source connue reste visible.
+- Pour une carte existante, `audio_separation` absente ou une entrée autre que `true` conserve le repli et les comparaisons historiques de ce groupe. Modifier **Format audio** ou **Codec audio** active la séparation pour le groupe affiché dans **Détails du flux**, sans toucher à l’autre groupe. En Classique historique, utilisez d’abord **Séparer le format et le codec** : les éléments techniques Films et séries passent au bloc de badges, où les deux cases sont accessibles. Une simple ouverture, un réordonnancement ou une autre modification ne déclenche rien.
+- Les nouvelles cartes créées graphiquement initialisent les deux entrées à `true`. En YAML, retirez l’entrée du groupe concerné (ou définissez-la à `false`) pour revenir au rendu historique. `v0.1.19` et la bêta 1 ignorent la clé.
 
 ## Compatibilité Tracearr
 
@@ -51,7 +64,7 @@ Sur les anciens Core qui n’ont pas `resource_mode`, utilisez le `mode: yaml` d
 
 Si vous venez de `v0.1.19-beta.1`, remplacez sa clé de cache par `?v=0.1.19` dans cette même déclaration, sans ajouter de seconde ressource. Si vous revenez à `v0.1.18`, restaurez `?v=0.1.18`.
 
-Pour la bêta 6E, utilisez `?v=0.1.20-beta.1` ; en revenant à la stable `v0.1.19`, restaurez `?v=0.1.19`.
+Pour la bêta 2, utilisez `?v=0.1.20-beta.2` ; en revenant à la stable `v0.1.19`, restaurez `?v=0.1.19`.
 
 ### Réglages du carrousel et de la présentation
 

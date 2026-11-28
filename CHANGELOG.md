@@ -2,6 +2,26 @@
 
 Les changements sont classés par version publique. Les préversions et les anciennes notes restent consultables ci-dessous. Les [GitHub Releases](https://github.com/Moosketair/home-assistant-tracearr/releases) permettent de télécharger une version précise.
 
+## 0.1.20-beta.2 — Préversion de test / Testing pre-release
+
+**Bêta pour essais volontaires. `v0.1.19` reste la stable recommandée.**
+
+- L’engrenage du carrousel est indépendant de la miniature. Les actions des listes sont alignées et les lignes plus denses, avec des cibles plus grandes au tactile. Des séparations distinguent notamment les badges d’en-tête de leurs réglages communs.
+- Chaque couleur se choisit depuis un carré rempli ou se saisit en HEX. La palette libre, les couleurs héritées et les couleurs des valeurs non positives sont conservées.
+- **Format audio** distingue Atmos ou DTS:X de **Codec audio** (OPUS, AAC, FLAC…). Ainsi, désactiver Codec audio ne laisse plus OPUS s’afficher comme format après activation de la séparation. Le conteneur reste indépendant. Pour les anciennes cartes, le comportement ne change qu’à la modification d’une des deux cases ou à l’activation explicite de la séparation, par groupe de médias. Les nouvelles cartes créées graphiquement utilisent la séparation d’emblée.
+
+**Essais :** sauvegardez vos cartes avant de sélectionner `v0.1.20-beta.2` dans HACS → Tracearr HA → Retélécharger → Choisir une autre version. Redémarrez HA et rechargez le tableau de bord. En YAML, utilisez `?v=0.1.20-beta.2` dans l’unique ressource. Pour revenir à `v0.1.19`, retéléchargez-la et restaurez `?v=0.1.19` ; elle ignore `audio_separation` et le positionnement du débit musical. Les [limites de la bêta 1](#0120-beta1--préversion-de-test--testing-pre-release) restent applicables.
+
+---
+
+**Opt-in testing pre-release. `v0.1.19` remains the recommended stable release.**
+
+- The carousel settings gear is separate from the layout selector. List actions use matching buttons, with denser rows and larger touch targets. Section dividers separate related settings, including header badges and their shared options.
+- Colors can be picked from a filled swatch or entered as HEX. Free color selection, inheritance and non-positive value colors are unchanged.
+- **Audio format** distinguishes Atmos or DTS:X from **Audio codec** (OPUS, AAC, FLAC…). With separation active, turning Audio codec off no longer leaves OPUS as a fallback format. The container remains independent. Existing cards switch only when an audio checkbox is edited or separation is explicitly enabled, independently for Movies/TV and Music. Newly created visual cards use the split by default.
+
+**Testing:** back up your Lovelace cards, select `v0.1.20-beta.2` under HACS → Tracearr HA → Redownload → Choose another version, restart HA and reload the dashboard. Use `?v=0.1.20-beta.2` for a manual YAML resource. To roll back, reinstall `v0.1.19` and restore `?v=0.1.19`; stable ignores `audio_separation` and music bitrate placement. [Beta 1 limitations](#0120-beta1--préversion-de-test--testing-pre-release) still apply.
+
 ## 0.1.20-beta.1 — Préversion de test / Testing pre-release
 
 **Bêta destinée aux essais volontaires et aux retours utilisateurs. La stable recommandée reste `v0.1.19`.**

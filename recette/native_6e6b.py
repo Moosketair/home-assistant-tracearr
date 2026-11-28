@@ -42,10 +42,13 @@ def run(which, out, ref):
 
     def geometry(form):
         return form.evaluate("""async e=>{
-          await Promise.allSettled(e.getRootNode().host?.getAnimations({subtree:true})
-            .filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished)||[]);
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const animations=[];
+          for (let p=e;p;p=p.parentElement||p.getRootNode().host)
+            animations.push(...p.getAnimations());
+          await Promise.allSettled(animations.filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished));
           const r=e.shadowRoot, q=s=>r.querySelector(s), box=e=>{
-            const {x,y,width,height}=e.getBoundingClientRect();return {x,y,width,height};};
+            const {x,y,width,height}=e.getBoundingClientRect();return {x,y,width,height,layoutWidth:e.offsetWidth,layoutHeight:e.offsetHeight};};
           const gear=q('[data-page=carousel]'), row=q('.order-row'), color=q('.color-swatch');
           return {overflow:Math.max(0,e.scrollWidth-e.clientWidth),
             ...(gear&&{gear:box(gear),carousel:box(q('input[value=carousel]').closest('label')),
@@ -121,6 +124,9 @@ def run(which, out, ref):
             picker.evaluate("""e=>{e.value='#000000';e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'));}""")
             assert text.input_value() == "#000000"
             assert page.evaluate("auditEvents.at(-1).header_zero_custom_color") == "#000000"
+            order = form.locator('[data-order=header_badge_order][data-index="0"][data-direction="1"]')
+            order.press("Enter")
+            assert page.evaluate("auditEvents.at(-1).header_badge_order.split(',').slice(0,2)") == ["entity:audit-stable","bandwidth"]
             press(form.locator('[data-badge-detail="streams"]'))
             form.locator('[data-metric-setting="normal_mode"]').select_option("custom")
             n.expect(form.locator('.color-swatch [data-metric-setting="normal_custom_color"]')).to_be_attached()
@@ -128,6 +134,8 @@ def run(which, out, ref):
             page_go(form,"home")
             carousel = form.locator('[data-field="mode"][value=carousel]')
             carousel.press("Space")
+            assert gear.get_attribute("aria-disabled") is None
+            n.capture(page, proof, "10-carrousel-actif")
             gear.press("Enter")
             n.expect(form.locator('[data-section="carousel"]')).to_be_visible()
             form.locator('[data-page="home"]').press("Enter")
@@ -166,12 +174,12 @@ def run(which, out, ref):
             home = geometry(form)
             n.capture(p, proof, "07-telephone-disposition")
             assert theme == "#151926", f"Thème mobile: {theme}"
-            assert home["overflow"] == 0 and abs(home["gear"]["width"]-44)<1, home
+            assert home["overflow"] == 0 and home["gear"]["layoutWidth"] == 44, home
             page_go(form,"header")
             header = geometry(form)
             n.capture(p, proof, "08-telephone-badges")
             assert header["overflow"] == 0, header
-            assert all(abs(v-44)<1 for a in header["actions"] for v in (a["width"],a["height"])), header
+            assert all(a["layoutWidth"]==a["layoutHeight"]==44 for a in header["actions"]), header
             return {"home":home,"header":header}
         finally:
             ctx.close()
@@ -227,6 +235,10 @@ def run(which, out, ref):
         result = {"audio_yml":True,"saved_and_reopened":True}
         if which=="current":
             result["mobile"]=mobile(page,proof)
+            page.evaluate("""()=>document.querySelector('home-assistant').dispatchEvent(
+              new CustomEvent('settheme',{detail:{theme:'Audit test',dark:false},bubbles:true,composed:true}))""")
+            page.wait_for_function("""()=>getComputedStyle(document.querySelector('home-assistant'))
+              .getPropertyValue('--card-background-color').trim()==='#f2f6ff'""")
             result["desktop"]=snapshots(page,proof)
         return result
 
