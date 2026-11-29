@@ -3,7 +3,7 @@ import asyncio
 from contextlib import aclosing
 from datetime import timedelta
 import gzip
-from hashlib import sha256
+from hashlib import sha1, sha256
 
 from aiohttp import ClientSession, ClientTimeout, web
 from homeassistant.components.http.auth import async_sign_path
@@ -326,6 +326,58 @@ def test_music_poster_revision_is_signed_and_does_not_change_proxy_target():
             async with client.get(bench.server.make_url(signed)) as response:
                 assert response.status == 404
                 assert response.headers["Cache-Control"] == "no-store"
+
+    asyncio.run(asyncio.wait_for(run(), 12))
+
+
+def test_music_poster_square_has_a_separate_signed_cache_key():
+    thumb = "/Items/album/Images/Primary"
+    version = sha1(thumb.encode()).hexdigest()[:8]
+    uri = ("/api/v1/images/proxy?server=00000000-0000-4000-8000-000000000001"
+           f"&url=%2FItems%2Falbum%2FImages%2FPrimary&width=360&height=540&v={version}")
+    heights = []
+
+    class Posters(Tracearr):
+        async def handle(self, request):
+            if request.match_info.get("resource"):
+                return await super().handle(request)
+            assert request.query["url"] == thumb
+            assert request.query["width"] == "360"
+            assert request.query["v"] == version
+            assert "rev" not in request.query
+            heights.append(request.query["height"])
+            return web.Response(body=PNG + heights[-1].encode(), content_type="image/png")
+
+    async def run():
+        async with Posters().serve() as sim, core() as bench, bench.connect() as ws, ClientSession() as client:
+            sim.change("started", "s", media_type="movie", poster_url=uri)
+            entry = await bench.add(sim)
+            coord = bench.coord(entry)
+            path = f"/api/tracearr_ha/image/{entry.entry_id}/s/poster"
+
+            async def fetch(target, status, cache, height=None):
+                async with client.get(bench.server.make_url(await sign(bench, target))) as response:
+                    assert response.status == status
+                    assert response.headers["Cache-Control"] == cache
+                    if height:
+                        assert await response.read() == PNG + height.encode()
+
+            await fetch(path, 200, "private, max-age=60", "540")
+            sim.change("updated", "s", media_type="track", rating_key="album")
+            await observed(coord, lambda: coord.streams["s"]["media_type"] == "track")
+            (data,) = (await ws.call("tracearr_ha/get"))["entries"]
+            row = data["streams"][0]
+            assert row["poster_url"] == uri
+            old = sha256(uri.encode()).hexdigest()
+            rev = row["poster_revision"]
+            assert rev != old
+            await fetch(f"{path}?rev={old}", 404, "no-store")
+            await fetch(f"{path}?rev={rev}", 200, "private, max-age=60", "360")
+            sim.change("updated", "s", media_type="episode", rating_key="episode")
+            await observed(coord, lambda: coord.streams["s"]["media_type"] == "episode")
+            await fetch(f"{path}?rev={rev}", 404, "no-store")
+            await fetch(path, 200, "private, max-age=60", "540")
+            assert heights == ["540", "360", "540"]
 
     asyncio.run(asyncio.wait_for(run(), 12))
 

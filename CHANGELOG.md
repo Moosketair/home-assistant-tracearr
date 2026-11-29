@@ -2,6 +2,11 @@
 
 Les changements sont classés par version publique. Les préversions et les anciennes notes restent consultables ci-dessous. Les [GitHub Releases](https://github.com/Moosketair/home-assistant-tracearr/releases) permettent de télécharger une version précise.
 
+## Non publié / Unreleased
+
+- **Pochettes musicales :** les cartes demandent automatiquement le format 360 × 360 pour les références musicales compatibles. Les anciennes versions de Tracearr qui le refusent conservent le portrait ; aucun réglage ne change.
+- **Music artwork:** the cards automatically request 360 × 360 for compatible music artwork. Older Tracearr versions that reject the square request keep the portrait; no settings change.
+
 ## 0.1.20 — Version stable / Stable release
 
 **Un nouvel éditeur Lovelace et des badges plus faciles à personnaliser.** Cette version reprend la bêta 3 validée par le mainteneur sur son Home Assistant, sans changement fonctionnel.
