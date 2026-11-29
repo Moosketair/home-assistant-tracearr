@@ -6,7 +6,7 @@
 
 **Suivez les films, séries et morceaux en cours sur Plex, Jellyfin et Emby, directement dans Home Assistant.** Tracearr HA utilise les données de Tracearr pour alimenter des capteurs et deux cartes Lovelace personnalisables : une vue d’ensemble des lectures et une carte centrée sur une seule lecture.
 
-**Stable recommandée via HACS : [`v0.1.20`](https://github.com/Moosketair/home-assistant-tracearr/releases/tag/v0.1.20).** Voir [les nouveautés et les instructions de mise à jour](CHANGELOG.md#0120--version-stable--stable-release).
+**Stable recommandée via HACS : [`v0.1.21`](https://github.com/Moosketair/home-assistant-tracearr/releases/tag/v0.1.21).** Voir [les nouveautés et les instructions de mise à jour](CHANGELOG.md#0121--version-stable--stable-release).
 
 [Voir les cartes](#aperçu-des-cartes) · [Installer](#installation-via-hacs) · [Configurer les cartes](docs/CONFIGURATION.md) · [Historique](CHANGELOG.md)
 
@@ -77,7 +77,7 @@ Pour une mise à jour normale, conservez l’entrée et les cartes existantes. A
 - **LAN/WAN :** la classification des lectures repose sur des règles manuelles par compte ou appareil. Tracearr HA ne déduit pas automatiquement la localisation d’un flux.
 - **Arrêt à distance :** l’intégration ne permet pas d’arrêter une lecture.
 - **Métadonnées :** la précision et la disponibilité des informations techniques dépendent des données que Tracearr transmet. Elles peuvent être incomplètes ou différées.
-- **Musique :** une pochette déjà recadrée par Tracearr ne peut pas être restaurée. Certaines caractéristiques audio, dont la profondeur de bits ou les mesures de sortie non confirmées, ne sont pas affichées.
+- **Musique :** Tracearr HA demande automatiquement le format carré pour les pistes compatibles. Si Tracearr refuse ce format, le portrait d’origine est utilisé. Certaines caractéristiques audio, dont la profondeur de bits ou les mesures de sortie non confirmées, ne sont pas affichées.
 
 ## Documentation et dépannage
 
@@ -90,7 +90,7 @@ Pour une mise à jour normale, conservez l’entrée et les cartes existantes. A
 
 - **Aucun capteur :** vérifiez l’adresse Tracearr, la clé API et **Paramètres → Système → Journaux**.
 - **Clé refusée sur une intégration existante :** utilisez la demande de réauthentification de Home Assistant pour remplacer la clé sans recréer l’entrée ni perdre ses entités ou réglages.
-- **Carte absente ou ancienne interface :** dans **Paramètres → Tableaux de bord → Ressources**, vérifiez l’unique module `/tracearr_ha/tracearr-card.js` avec `?v=` suivi de la version installée (par exemple `?v=0.1.20`). Redémarrez Home Assistant et rechargez le tableau de bord. En [mode YAML](docs/CONFIGURATION.md#ressource-lovelace-en-mode-yaml), vérifiez la déclaration manuelle.
+- **Carte absente ou ancienne interface :** dans **Paramètres → Tableaux de bord → Ressources**, vérifiez l’unique module `/tracearr_ha/tracearr-card.js` avec `?v=` suivi de la version installée (par exemple `?v=0.1.21`). Redémarrez Home Assistant et rechargez le tableau de bord. En [mode YAML](docs/CONFIGURATION.md#ressource-lovelace-en-mode-yaml), vérifiez la déclaration manuelle.
 - **Affiche absente :** vérifiez que Tracearr transmet une URL d’affiche et consultez les erreurs réseau ou les journaux. Sans affiche, le fond cinéma reste uni et sombre.
 - **Carrousel immobile :** vérifiez le nombre de flux visibles, les réglages de défilement automatique, les préférences d’animation et la pause au survol.
 

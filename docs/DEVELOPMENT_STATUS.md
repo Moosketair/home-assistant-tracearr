@@ -1,6 +1,8 @@
-# État de reprise — v0.1.20
+# État de reprise — v0.1.21
 
-**6F.2 — préversion `v0.1.21-beta.1` autorisée.** Le mainteneur valide le candidat audité `ab321cfa9938c681a3e2b0862d7bf8c5411f1569` et autorise la bêta depuis `feature/6f-square-music-artwork` pour ses essais HACS. Seuls le versionnement, le test de mise à jour de la ressource et la documentation changent. [Notes bilingues](../CHANGELOG.md#0121-beta1--préversion-de-test--testing-pre-release) ; le tag et sa CI font foi. `main` et la stable `v0.1.20` restent inchangés ; aucune promotion stable n’est autorisée.
+**6F.3 — clôture de 6F avec `v0.1.21`.** Le mainteneur confirme ses essais personnels de `v0.1.21-beta.1` (`b232545044f3e89a85af40c8fa0fe3674e086133`) sur son Home Assistant : les pochettes carrées natives fonctionnent en conditions réelles. Il autorise la promotion stable sans nouvelle bêta ni changement fonctionnel. Seuls le versionnement, le test de mise à niveau et la documentation changent. [Notes bilingues](../CHANGELOG.md#0121--version-stable--stable-release) ; le tag stable et la CI de publication font foi. Les limites de la [recette 6F](RECETTE_6F.md) restent documentées.
+
+**6F.2 — préversion `v0.1.21-beta.1` publiée.** Le mainteneur a autorisé la bêta depuis `feature/6f-square-music-artwork` après la livraison du candidat audité `ab321cfa9938c681a3e2b0862d7bf8c5411f1569`. La revue de publication a conclu **PASS** après un cycle documentaire. [Notes bilingues de la bêta](../CHANGELOG.md#0121-beta1--préversion-de-test--testing-pre-release) ; le tag et sa CI font foi.
 
 **6F — pochettes musicales carrées, candidat validé.** Branche `feature/6f-square-music-artwork` depuis `main` et `v0.1.20` (`94815fa726245f3705ad78061cd5187fdd57c561`). [Contrat Tracearr, preuve sur les pixels, tests et limites](RECETTE_6F.md) ; audit `quality-medium` **PASS** après un cycle.
 
@@ -125,6 +127,6 @@
 
 Aucune des six anomalies reprises n’a disparu indirectement. Les réserves 2A (durée du nettoyage, annulation d’un unload ordinaire, rétention temporaire par l’ancien Core) restent dans [RECETTE](RECETTE.md). Les réserves 2B, 2C et 3.2 restent tracées, sans réouverture des lots validés.
 
-**Suite :** arrêt après vérification de la préversion 6F.2 ; essais personnels du mainteneur attendus. Toute suite requiert son accord explicite.
+**Suite :** arrêt après vérification de la publication stable `v0.1.21`. Aucun nouveau lot engagé ; toute suite requiert l’accord explicite du mainteneur.
 
 **Où intervenir si un lot est approuvé :** [ARCHITECTURE](ARCHITECTURE.md) pour le flux de données et les fichiers ; [DEVELOPMENT](DEVELOPMENT.md) pour reproduire la base de tests ; [CONFIGURATION](CONFIGURATION.md) pour les réglages publics ; [MAINTENANCE](MAINTENANCE.md) pour une éventuelle publication ultérieure. Avant toute suite, recontrôler `git status --short --branch`, le SHA et l’état distant en lecture seule : cet état est une photographie, pas une référence permanente au dernier upstream.

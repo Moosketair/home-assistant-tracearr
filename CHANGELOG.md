@@ -2,6 +2,26 @@
 
 Les changements sont classés par version publique. Les préversions et les anciennes notes restent consultables ci-dessous. Les [GitHub Releases](https://github.com/Moosketair/home-assistant-tracearr/releases) permettent de télécharger une version précise.
 
+## 0.1.21 — Version stable / Stable release
+
+**Les véritables pochettes musicales carrées sont récupérées automatiquement.** Les pistes compatibles utilisent le format 360 × 360 déjà accepté par le proxy Tracearr. Merci au mainteneur de Tracearr d’avoir indiqué qu’il suffisait de changer la hauteur. Aucun réglage supplémentaire n’est nécessaire et les affiches des films et séries restent inchangées.
+
+Le proxy accepte les requêtes carrées versionnées à partir de **Tracearr 2.9.0**, d’après l’historique du code. Le comportement a été vérifié en isolant le code du proxy sur 2.9.0, 3.2.1 et 3.3.0, pas sur toutes les versions intermédiaires. Si une version incompatible refuse le format carré, comme 2.8.3, l’intégration redemande le portrait d’origine.
+
+Le mainteneur de Tracearr HA a confirmé le fonctionnement des pochettes carrées en conditions réelles sur son Home Assistant avec `v0.1.21-beta.1`. La stable reprend cette bêta sans changement fonctionnel.
+
+**Mise à jour :** installez `v0.1.21` via HACS, redémarrez Home Assistant et rechargez le tableau de bord. En YAML manuel, utilisez `/tracearr_ha/tracearr-card.js?v=0.1.21` dans l’unique déclaration.
+
+---
+
+**Full square music artwork is fetched automatically.** Compatible tracks use the 360 × 360 size already supported by the Tracearr proxy. Thanks to the Tracearr maintainer for pointing out that only the height needed to change. No additional settings are needed; movie and TV posters are unchanged.
+
+According to the source history, the proxy accepts versioned square requests starting with **Tracearr 2.9.0**. The proxy code was tested in isolation on 2.9.0, 3.2.1 and 3.3.0, not on every intermediate release. If an incompatible version rejects the square size, as 2.8.3 does, the integration fetches the original portrait instead.
+
+The Tracearr HA maintainer confirmed that square artwork works on their own Home Assistant installation with `v0.1.21-beta.1`. This stable release makes no functional changes to that beta.
+
+**Upgrade:** install `v0.1.21` from HACS, restart Home Assistant and refresh the dashboard. If you manage Lovelace resources in YAML, use `/tracearr_ha/tracearr-card.js?v=0.1.21` in the single declaration.
+
 ## 0.1.21-beta.1 — Préversion de test / Testing pre-release
 
 **La stable recommandée reste `v0.1.20`.** Pour les pistes compatibles, les cartes récupèrent la véritable pochette carrée (360 × 360) au lieu du portrait recadré. Comme l’a indiqué le mainteneur de Tracearr, cette taille est déjà prise en charge par son proxy : les requêtes carrées versionnées sont acceptées à partir de Tracearr **2.9.0**, d’après l’historique du code et les versions vérifiées. Si une ancienne version refuse la taille carrée, le portrait d’origine est demandé automatiquement. Aucun réglage n’est nécessaire ; les affiches des films et séries restent inchangées.
