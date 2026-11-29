@@ -36,6 +36,7 @@ La priorité d’un lot n’est pas une promesse de publication. Garder les issu
 5. **6E.5 clos** : FAIL sur `0974b5f`, puis [corrections 6E.5.1](RECETTE_6E51.md) et contre-audit **PASS AVEC RÉSERVES** sur `6c35855`, sans P0/P1 ouvert.
 6. **6E.6.A** : préversion `v0.1.20-beta.1` publiée et essayée par le mainteneur. `v0.1.19` reste stable.
 7. **6E.6.B** : ergonomie et séparation audio, [recette ciblée et conditions de la bêta 2](RECETTE_6E6B.md). Aucune promotion stable.
+8. **6E.6.C** : [lisibilité des engrenages](RECETTE_6E6C.md) pour la bêta 3 ; essais audio personnels en attente avant la stable.
 
 La recherche de réglages est reportée jusqu’à évaluation de la nouvelle organisation. La demande amont relative aux pochettes musicales carrées est annoncée comme soumise par le mainteneur (lien à consigner, non bloquant). Le lot musical 6C et ses réserves restent distincts.
 

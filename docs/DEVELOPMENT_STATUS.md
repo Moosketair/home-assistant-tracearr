@@ -1,5 +1,7 @@
 # État de reprise — stable v0.1.19
 
+**6E.6.C — bêta 3.** Le mainteneur accepte les corrections ergonomiques de la bêta 2 hors dessin de l’engrenage. [Recette ciblée et audit](RECETTE_6E6C.md) de son remplacement, sans modification audio. OPUS et ATMOS restent à essayer personnellement avant toute promotion stable.
+
 **6E.6.B — bêta 2.** Ajustements de l’éditeur proposés après l’essai de la bêta 1 et séparation audio additive. Suivre [la recette ciblée](RECETTE_6E6B.md), [le contrat YAML](CONFIGURATION.md#format-codec-et-conteneur-audio-bêta-2) et le tag `v0.1.20-beta.2` avec sa validation CI. Aucune promotion de `main` ni de la stable.
 
 **6E.5 clos.** Le contre-audit indépendant 6E.5.2 rend **PASS AVEC RÉSERVES** sur `6c35855f6b6ee3b64d708511eeef38a3ad07ce2a` : trois P1 confirmés corrigés, aucun P0/P1 ouvert. Design, harmonisation et éclair validés par le mainteneur.

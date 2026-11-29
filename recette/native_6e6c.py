@@ -19,15 +19,13 @@ def run(out, ref, before):
         audio_probe = n.native_filter
 
         def probe(page, proof, events):
-            async_theme = """()=>document.querySelector('home-assistant').dispatchEvent(
-              new CustomEvent('settheme',{detail:{theme:'Audit test',dark:true},bubbles:true,composed:true}))"""
-
-            def check(p, name, touch=False):
-                p.evaluate(async_theme)
-                p.wait_for_function("""()=>getComputedStyle(document.querySelector('home-assistant'))
-                  .getPropertyValue('--card-background-color').trim()==='#151926'""")
+            def check(p, name, touch=False, dark=True):
+                p.evaluate("""dark=>document.querySelector('home-assistant').dispatchEvent(
+                  new CustomEvent('settheme',{detail:{theme:'Audit test',dark},bubbles:true,composed:true}))""", dark)
+                p.wait_for_function("""color=>getComputedStyle(document.querySelector('home-assistant'))
+                  .getPropertyValue('--card-background-color').trim()===color""", arg="#151926" if dark else "#f2f6ff")
                 dialog, form = n.edit(p, 0)
-                n.expect(form).to_have_attribute("data-tech-dark", "")
+                n.expect(form).to_have_attribute("data-tech-dark" if dark else "data-tech-light", "")
                 gear = form.locator('[data-page="carousel"]')
 
                 def metrics(controls, expected_sizes):
@@ -108,9 +106,11 @@ def run(out, ref, before):
             measurements["desktop"] = check(page, "desktop")
             # Discard the temporary carousel selection before verifying stored YAML.
             events = reload(page, editing=True)
+            if not before:
+                measurements["light"] = check(page, "light", dark=False)
+                events = reload(page, editing=True)
             _, single = n.edit(page, 1)
             assert single.locator("button.layout-gear").count() == 0
-            page.reload()
             events = reload(page, editing=True)
             if not before:
                 # The beta 2 test replays the audio transition and captures real stream cards.

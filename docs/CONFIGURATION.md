@@ -64,7 +64,7 @@ Sur les anciens Core qui n’ont pas `resource_mode`, utilisez le `mode: yaml` d
 
 Si vous venez de `v0.1.19-beta.1`, remplacez sa clé de cache par `?v=0.1.19` dans cette même déclaration, sans ajouter de seconde ressource. Si vous revenez à `v0.1.18`, restaurez `?v=0.1.18`.
 
-Pour la bêta 2, utilisez `?v=0.1.20-beta.2` ; en revenant à la stable `v0.1.19`, restaurez `?v=0.1.19`.
+Pour la bêta 3, utilisez `?v=0.1.20-beta.3` ; en revenant à la stable `v0.1.19`, restaurez `?v=0.1.19`.
 
 ### Réglages du carrousel et de la présentation
 

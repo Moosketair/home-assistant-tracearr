@@ -2,6 +2,16 @@
 
 Les changements sont classés par version publique. Les préversions et les anciennes notes restent consultables ci-dessous. Les [GitHub Releases](https://github.com/Moosketair/home-assistant-tracearr/releases) permettent de télécharger une version précise.
 
+## 0.1.20-beta.3 — Préversion de test / Testing pre-release
+
+**La stable recommandée reste `v0.1.19`.** Le symbole de configuration a été redessiné pour être plus lisible sur ordinateur et téléphone, pour le carrousel et les badges d’en-tête. Dimensions des boutons, navigation et réglages inchangés. La séparation OPUS/ATMOS de la bêta 2 est inchangée et vérifiée sur données de test ; les essais personnels du mainteneur restent à faire avant une promotion stable.
+
+Dans HACS, retéléchargez `v0.1.20-beta.3`, redémarrez Home Assistant et rechargez le tableau de bord. Pour une ressource YAML manuelle, remplacez le suffixe de l’unique module par `?v=0.1.20-beta.3`.
+
+**`v0.1.19` remains the recommended stable release.** The settings icon has been redrawn for better legibility on desktop and phone, for carousel and header badge settings. Button dimensions, navigation and settings are unchanged. Beta 2's OPUS/ATMOS separation is unchanged and verified on test fixtures; the maintainer's hands-on tests are still pending before a stable release.
+
+In HACS, redownload `v0.1.20-beta.3`, restart Home Assistant and reload the dashboard. For a manual YAML resource, replace the sole module's cache suffix with `?v=0.1.20-beta.3`.
+
 ## 0.1.20-beta.2 — Préversion de test / Testing pre-release
 
 **Bêta pour essais volontaires. `v0.1.19` reste la stable recommandée.**
