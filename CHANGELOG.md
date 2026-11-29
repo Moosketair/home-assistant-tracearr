@@ -2,6 +2,28 @@
 
 Les changements sont classés par version publique. Les préversions et les anciennes notes restent consultables ci-dessous. Les [GitHub Releases](https://github.com/Moosketair/home-assistant-tracearr/releases) permettent de télécharger une version précise.
 
+## 0.1.20 — Version stable / Stable release
+
+**Un nouvel éditeur Lovelace et des badges plus faciles à personnaliser.** Cette version reprend la bêta 3 validée par le mainteneur sur son Home Assistant, sans changement fonctionnel.
+
+- **Éditeur graphique :** un accueil pour les réglages essentiels et huit catégories pour les détails. Choix visuel Liste/Carrousel avec engrenage indépendant, sélecteurs de lecture et d’instance clarifiés, visibilité et ordre dans la même liste (glisser-déposer ou flèches). Engrenages pour les badges d’en-tête, métadonnées par média, détails du flux regroupés et menu Réseau simplifié. Lignes plus compactes et couleurs réglables par carré de couleur ou saisie HEX.
+- **Badges :** un style commun ou indépendant pour les trois familles — en-tête, badges techniques, indicateurs de transcodage. Cinq styles : Classique, Premium, Cinéma, Minimaliste et Technique. Premium harmonisé pour les nouvelles cartes créées graphiquement ; les cartes existantes gardent leur apparence. Les indicateurs audio/vidéo restent en haut à droite ; l’éclair horizontal signale les transformations confirmées dans les comparaisons harmonisées.
+- **Transcodage et audio :** Destination seule ou Source → destination, cette dernière par défaut à la création graphique. Sans clé explicite, la présentation historique est conservée. Le format spécifique (Atmos, DTS:X) et le codec (OPUS, AAC, TrueHD…) peuvent être séparés, indépendamment du conteneur. Les nouvelles cartes graphiques adoptent la séparation ; les anciennes gardent le repli historique jusqu’à une action audio explicite, par groupe de médias. Une même destination n’est pas répétée. Le débit musical peut être déplacé ; `compact` reste disponible en YAML.
+- **Compatibilité :** préservation de l’ordre et des valeurs inconnues des filtres, des alias, avatars, exceptions réseau et anciens compteurs de transcodage. Parcours Lovelace vérifiés sur **Home Assistant 2025.6.0 et 2026.11.3**.
+
+**Mise à jour :** installez `v0.1.20` via HACS, redémarrez puis rechargez le tableau de bord. En YAML manuel, mettez `?v=0.1.20` dans l’unique ressource. Sur Core 2025.6.0, si le sélecteur d’entité n’apparaît pas à froid, utilisez la saisie d’ID. La vignette de style d’en-tête est générique ; une clé littérale `__proto__` peut provoquer une fausse alerte après sauvegarde, sans perte constatée. Voir [le guide des cartes](https://github.com/Moosketair/home-assistant-tracearr/blob/v0.1.20/docs/CONFIGURATION.md).
+
+---
+
+**A redesigned Lovelace editor and more flexible badges.** This release is functionally identical to beta 3, tested by the maintainer on their Home Assistant.
+
+- **Visual editor:** essential settings on the home page and eight detailed categories. Visual List/Carousel choice with separate settings gear, clearer stream and instance selectors, and combined visibility and ordering by drag and drop or arrow buttons. Header badge gears, per-media metadata, consolidated stream details and simpler Network settings. Denser rows, filled color swatches and editable HEX values.
+- **Badge styles:** choose Classic, Premium, Cinema, Minimal or Technical for all three families together or separately: header, technical, and transcode indicators. Harmonized Premium is the default for new cards created visually; existing cards keep their appearance. Audio/video indicators remain at the top right; a horizontal lightning arrow marks confirmed conversions in harmonized comparisons.
+- **Transcoding and audio:** Destination only or Source → destination (the default for newly created visual cards). Omit the YAML key to preserve historical presentation. Specific audio formats (Atmos, DTS:X), codecs (OPUS, AAC, TrueHD…) and containers can be shown independently. New visual cards start with strict separation; existing cards keep their fallback until an explicit audio edit for the relevant media group. Shared destinations are not repeated. Music bitrate can be reordered; `compact` is still supported in YAML.
+- **Compatibility:** preserves media filter order and unknown values, aliases, avatars, network overrides and legacy transcode counters. Lovelace flows verified on **Home Assistant 2025.6.0 and 2026.11.3**.
+
+**Upgrade:** install `v0.1.20` from HACS, restart Home Assistant and reload the dashboard. For a manual YAML resource, use `?v=0.1.20` in the single declaration. On Core 2025.6.0, enter the entity ID manually if the native picker is not loaded. The header style thumbnail is generic; a literal `__proto__` key may cause a false unsaved warning, with no data loss observed.
+
 ## 0.1.20-beta.3 — Préversion de test / Testing pre-release
 
 **La stable recommandée reste `v0.1.19`.** Le symbole de configuration a été redessiné pour être plus lisible sur ordinateur et téléphone, pour le carrousel et les badges d’en-tête. Dimensions des boutons, navigation et réglages inchangés. La séparation OPUS/ATMOS de la bêta 2 est inchangée et vérifiée sur données de test ; les essais personnels du mainteneur restent à faire avant une promotion stable.

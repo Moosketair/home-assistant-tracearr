@@ -4,9 +4,11 @@ Retour au [README](../README.md) · [Historique des versions](../CHANGELOG.md)
 
 Ce guide rassemble les réglages détaillés. Les nouveautés et les anciennes versions sont documentées dans `CHANGELOG.md` ; les options ci-dessous décrivent l'usage courant.
 
-## Nouvel éditeur — bêta 0.1.20
+<a id="nouvel-éditeur--bêta-0120"></a>
 
-Cette section concerne **les préversions 0.1.20**. Le reste du guide décrit la stable `v0.1.19`. Voir les [notes de la bêta 2](../CHANGELOG.md#0120-beta2--préversion-de-test--testing-pre-release) pour l’installation et les limites connues.
+## Nouvel éditeur — 0.1.20
+
+Ces réglages sont disponibles dans **`v0.1.20`**. Voir les [notes de version](../CHANGELOG.md#0120--version-stable--stable-release) pour l’installation et les limites connues.
 
 L’accueil contient la disposition (carte groupée) ou la cible (carte individuelle), les médias, les pauses, l’en-tête, le comportement sans lecture et, si nécessaire, l’instance. Pour configurer le carrousel, sélectionner **Carrousel**, puis ouvrir son engrenage. Les sous-pages **Titres et métadonnées** et **Détails du flux** permettent de choisir le média à régler, même s’il est filtré. Utiliser la poignée ou les boutons ↑/↓ pour déplacer les lignes, y compris masquées. **Détails du flux** distingue la position du bloc et l’ordre des badges dans ce bloc ; en Classique historique vidéo, résolution, débit et codecs sont des lignes séparées. **Lecteur et progression** contient les alias et avatars ; **Réseau** ne contient que le périmètre des débits et les exceptions. `compact: true` continue de fonctionner en YAML ; aucune commande graphique ne le modifie.
 
@@ -25,11 +27,13 @@ La création **graphique** initialise explicitement `badge_harmonization: true`,
 
 Dans un bloc modernisé, l’éclair apparaît uniquement si les deux valeurs sont connues, différentes et affichées en `source_to_destination`, avec harmonisation active. Il faut également une décision `transcode` pour la piste audio ou vidéo concernée ; pour le conteneur, un état de transcodage et `transcode_info.containerDecision: transcode`. Une différence non confirmée qui était déjà comparable garde la flèche neutre. La source seule garde son libellé de destination inconnue, sans flèche. Les indicateurs audio/vidéo restent graphiques, en haut à droite.
 
-Retour à `v0.1.19` : les clés d’harmonisation sont sans effet et la position explicite du débit musical n’y est pas reconnue. Une édition par le graphique de cette version peut normaliser l’ordre musical et supprimer le jeton `bitrate` ; conserver le YAML avant un retour de version si nécessaire.
+Retour à `v0.1.19` : les clés d’harmonisation et de séparation audio sont sans effet et la position explicite du débit musical n’y est pas reconnue. Une édition par le graphique de cette version peut normaliser l’ordre musical et supprimer le jeton `bitrate`. Pour garder une carte sans lecture, utilisez `filter_media_types: []` plutôt qu’une liste de valeurs inconnues seule. Sauvegardez le YAML avant le retour.
 
 Sur Core 2025.6.0, si le sélecteur d’entité natif n’apparaît pas, saisissez l’identifiant (par exemple `sensor.exemple`) dans le champ manuel du badge.
 
-### Format, codec et conteneur audio (bêta 2)
+<a id="format-codec-et-conteneur-audio-bêta-2"></a>
+
+### Format, codec et conteneur audio
 
 ```yaml
 audio_separation:
@@ -50,21 +54,19 @@ Tracearr `2.6.0` ne fournit pas `/servers` et n’est pas compatible, même sans
 
 ### Ressource Lovelace en mode YAML
 
-En mode stockage, redémarrez Home Assistant après le remplacement de l’intégration : la ressource existante est actualisée automatiquement. En mode YAML, conservez une seule déclaration et adaptez `?v=` à la version du manifeste installé. Exemple pour `v0.1.19` :
+En mode stockage, redémarrez Home Assistant après le remplacement de l’intégration : la ressource existante est actualisée automatiquement. En mode YAML, conservez une seule déclaration et adaptez `?v=` à la version du manifeste installé. Exemple pour `v0.1.20` :
 
 ```yaml
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /tracearr_ha/tracearr-card.js?v=0.1.19
+    - url: /tracearr_ha/tracearr-card.js?v=0.1.20
       type: module
 ```
 
 Sur les anciens Core qui n’ont pas `resource_mode`, utilisez le `mode: yaml` déjà en place plutôt que d’ajouter cette clé. Rechargez le dashboard après la mise à jour de la ressource ; ne recréez ni l’entrée Tracearr ni les cartes.
 
-Si vous venez de `v0.1.19-beta.1`, remplacez sa clé de cache par `?v=0.1.19` dans cette même déclaration, sans ajouter de seconde ressource. Si vous revenez à `v0.1.18`, restaurez `?v=0.1.18`.
-
-Pour la bêta 3, utilisez `?v=0.1.20-beta.3` ; en revenant à la stable `v0.1.19`, restaurez `?v=0.1.19`.
+Depuis `v0.1.19` ou `v0.1.20-beta.3`, remplacez l’ancien suffixe dans la même déclaration, sans ajouter de seconde ressource. En cas de retour à une version précédente, restaurez son suffixe (`?v=0.1.19` ou `?v=0.1.18`).
 
 ### Réglages du carrousel et de la présentation
 
@@ -101,7 +103,7 @@ L'animation automatique se suspend lorsque la page est masquée ou que le naviga
 
 Les deux cartes reconnaissent automatiquement les pistes remontées par Tracearr (Plex, Jellyfin et Emby), sans option d’activation. Une pochette carrée reçue est affichée entière ; une source non carrée est recadrée au centre et une pochette manquante est remplacée. Si Tracearr a déjà recadré l’image, la carte ne peut pas restaurer ses bords. La progression, le restant et la pause sont affichés sans estimation de fin pour la musique. La profondeur de bits et les propriétés Hi‑Res ou lossless ne sont pas déduites.
 
-Dans **Choix des lectures et filtres → Types de médias**, cochez les catégories à afficher. Les films (`movie`), séries (`episode`) et pistes (`track`) sont classés d’après le type public de Tracearr. **Autres médias** regroupe notamment le direct (`live`), les photos (`photo`), les bandes-annonces (`trailer`), les types inconnus ou futurs, et les sessions dont le type manque.
+Dans **Accueil → Types de médias**, cochez les catégories à afficher. Les films (`movie`), séries (`episode`) et pistes (`track`) sont classés d’après le type public de Tracearr. **Autres médias** regroupe notamment le direct (`live`), les photos (`photo`), les bandes-annonces (`trailer`), les types inconnus ou futurs, et les sessions dont le type manque.
 
 Le filtre s’applique avant le choix de la lecture individuelle. Si une session précise est exclue, la carte ne la remplace pas par une autre. Les sélections par compte ou par serveur restent limitées à leur cible. Les badges Tracearr du bandeau comptent les sessions visibles après filtrage ; les capteurs globaux Home Assistant et les badges d’entités ne changent pas.
 
@@ -113,9 +115,9 @@ Le filtre s’applique avant le choix de la lecture individuelle. Si une session
 | `music_badge_order` | Chaîne séparée par des virgules. Défaut : `audio_format,audio_codec,sample_rate,channels,audio_bitrate,container`. |
 | `music_badge_visibility` | Objet de booléens : `audio_format`, `audio_codec`, `sample_rate`, `channels` activés ; `audio_bitrate`, `container` désactivés par défaut. |
 
-Une valeur de filtre de mauvais type ou une liste non vide entièrement inconnue utilise le défaut « tous ». Les catégories reconnues sont dédupliquées ; dans les ordres, les valeurs inconnues ou répétées sont ignorées et les champs omis sont ajoutés dans leur ordre par défaut. Les valeurs de visibilité non booléennes sont ignorées. Une ancienne carte sans ces clés conserve toutes ses lectures et ses réglages vidéo.
+Une valeur de filtre de mauvais type ou une liste non vide entièrement inconnue utilise le défaut « tous », sauf pour une liste inconnue marquée `filter_media_types_explicit: true` (aucune lecture). Les catégories reconnues sont dédupliquées au rendu ; dans les ordres, les valeurs inconnues ou répétées sont ignorées et les champs omis sont ajoutés dans leur ordre par défaut. Les valeurs de visibilité non booléennes sont ignorées. Une ancienne carte sans ces clés conserve toutes ses lectures et ses réglages vidéo.
 
-**Titres, saisons et années → Informations musicales** permet de déplacer et masquer les champs. Le premier champ visible et renseigné occupe la ligne principale ; par défaut, titre, artiste, puis album et année. Le champ artiste vient de Tracearr et peut désigner l’artiste de l’album. **Badges techniques → Badges musicaux** règle seulement les catégories musicales. Le format spécifique est prioritaire et se replie sur le codec ; désactiver le format permet d’afficher uniquement le codec. `audio_bitrate` désigne la mesure audio détaillée, distincte du débit du flux réglé par `show_bitrate` et `bitrate_scope`. Le conteneur est une information distincte, même s’il porte le même nom que le codec. Les cinq styles, leur disposition, les couleurs et le mode de transcodage restent communs. Une mesure de source n’est pas affichée comme destination confirmée.
+**Titres et métadonnées → Musique** permet de déplacer et masquer les champs. Le premier champ visible et renseigné occupe la ligne principale ; par défaut, titre, artiste, puis album et année. Le champ artiste vient de Tracearr et peut désigner l’artiste de l’album. **Détails du flux → Musique** règle les badges musicaux ; le repli du format vers le codec ne s’applique qu’en [mode historique](#format-codec-et-conteneur-audio). `audio_bitrate` désigne la mesure audio détaillée, distincte du débit du flux réglé par `show_bitrate` et `bitrate_scope`. Le conteneur est indépendant, même s’il porte le même nom que le codec. Les cinq styles, leur disposition, les couleurs et le mode de transcodage restent communs. Une mesure de source n’est pas affichée comme destination confirmée.
 
 Exemple pour une carte groupée dédiée à la musique :
 
@@ -192,7 +194,7 @@ selected_account: "00000000-0000-4000-8000-000000000001:alice"
 show_poster: true
 ```
 
-Remplacez l’identifiant serveur fictif par le `server_id` Tracearr du compte : `selected_account` attend `server_id:username`, pas `type:username`. `plex:alice` reste utilisable comme clé pour les alias et règles, mais ne sélectionne pas le compte dans cet exemple. Pour éviter de saisir l’identifiant à la main, choisissez **Lecture d’un utilisateur** puis le compte dans **l’éditeur graphique Lovelace → Choix des lectures et filtres**.
+Remplacez l’identifiant serveur fictif par le `server_id` Tracearr du compte : `selected_account` attend `server_id:username`, pas `type:username`. `plex:alice` reste utilisable comme clé pour les alias et règles, mais ne sélectionne pas le compte dans cet exemple. Pour éviter de saisir l’identifiant à la main, choisissez **Suivre un compte utilisateur** puis le compte dans l’accueil de l’éditeur graphique Lovelace.
 
 **Dernière lecture active avec affiche et heure de fin :**
 
@@ -277,7 +279,7 @@ series_field_order: series,season,episode_number,episode,year
 
 ### Badges Home Assistant en en-tête
 
-Dans **En-tête et badges → Badges d'entités Home Assistant**, cliquez sur **Ajouter un badge**, puis choisissez une entité grâce à la recherche native Home Assistant. Vous pouvez ajouter un nom personnalisé ou laisser le nom de l'entité. Sa valeur et son unité sont actualisées à chaque changement d'état, sans reconstruire le carrousel.
+Dans **En-tête → Badges et ordre**, cliquez sur **Ajouter un badge Home Assistant**, puis choisissez une entité dans sa fiche. Vous pouvez ajouter un nom personnalisé ou laisser le nom de l’entité. Sa valeur et son unité s’actualisent à chaque changement d’état, sans reconstruire le carrousel.
 
 Vous pouvez sélectionner **n'importe quelle entité Home Assistant** : par exemple `counter.overseer_demande`, `sensor.temperature_salon` ou un `input_number`. Les entités indisponibles affichent « Indisponible ». La couleur suit le réglage existant des badges d'en-tête. Il est possible d'ajouter jusqu'à 20 badges.
 
@@ -335,12 +337,12 @@ technical_badge_custom_colors:
 
 - **Destination uniquement** : une caractéristique transcodée à destination inconnue est omise. Une piste explicitement copiée ou lue directement conserve ses caractéristiques ; le changement de conteneur est indépendant.
 - **Source → destination** : la flèche n’apparaît qu’entre deux valeurs connues et différentes, avec leurs couleurs respectives. Si la destination est inconnue, la source est affichée seule, sans suffixe visible ; l’infobulle et le libellé accessible en précisent l’origine.
-- **Format audio** privilégie le format spécifique (par ex. Atmos). À défaut, il affiche le codec, même si **Codec audio** est désactivé : AAC en lecture directe, **ATMOS → AAC** en comparaison, **AAC** en destination uniquement. Le choix se fait indépendamment pour chaque côté et ne confirme pas une destination ambiguë.
-- **Codec audio** seul affiche les codecs sans le format spécifique : **E-AC-3 → AAC** dans cet exemple. Avec les deux catégories activées dans un mode de transcodage explicite, un seul badge occupe la position de **Format audio**. En style Technique, le codec complémentaire peut apparaître sous le format (par ex. **E-AC-3** sous **ATMOS**), avec le détail disponible dans l’infobulle. Les deux catégories désactivées masquent ces badges mais pas les canaux audio. Le bandeau Classique historique sans personnalisation reste inchangé.
+- **Mode historique** (sans séparation audio) : le format privilégie Atmos ou DTS:X, sinon se replie sur le codec même si **Codec audio** est désactivé. Selon le style, le codec complémentaire peut figurer sous le format ou dans l’infobulle.
+- **Séparation stricte** : voir [Format, codec et conteneur audio](#format-codec-et-conteneur-audio). Les deux catégories désactivées ne masquent ni les canaux ni le conteneur. Le rendu Classique historique reste inchangé tant que la présentation en bloc n’est pas activée.
 
 ### Débits locaux et distants
 
-Dans **Débit et localisation des flux**, choisissez l'affichage du débit pour **Tous les flux**, **Local uniquement**, ou **Distant uniquement**. Ce réglage affecte à la fois les badges de débit individuels et le débit agrégé de l'en-tête.
+Dans **Réseau → Périmètre**, choisissez **Tous les débits**, **Local uniquement** ou **Distant uniquement**. Ce réglage affecte les badges de débit des lectures et le débit agrégé de l’en-tête.
 
 **Limitation importante :** l'API publique Tracearr v2 utilisée par cette intégration ne fournit pas l'adresse IP du client ni le statut LAN/WAN. On ne peut donc pas détecter automatiquement les flux locaux ou distants depuis cette API. La carte utilise des correspondances **manuelles**, saisies une par ligne :
 
@@ -386,7 +388,7 @@ Une option **Couleur des badges d'en-tête** (dans **En-tête et badges**) perme
 
 Le texte de chaque badge coloré est noir ou blanc suivant le meilleur contraste. Les icônes de statut vidéo/audio (vert direct, orange transcodage) et le message « En pause » gardent leurs couleurs de statut.
 
-L'éditeur visuel contient des **sections repliables** : En-tête et statistiques, Disposition et dimensions, Navigation et carrousel, Contenu de la lecture, Titres/saisons/années, Bandeau d'informations du flux, Apparence/couleurs/typographie, Filtres et tri, et Noms et avatars. Chaque instance de la carte possède ses propres paramètres.
+L’éditeur visuel offre un **accueil** et huit catégories : Lectures et filtres, Apparence, En-tête, Lecteur et progression, Titres et métadonnées, Détails du flux, Styles des badges et Réseau. Chaque carte possède ses propres paramètres.
 
 Les réglages enregistrés avec les anciennes versions restent pris en charge (`show_counter`, `show_transcodes`, `progress_color_mode`, `progress_custom_color`) et sont convertis lors du chargement. Le réglage hérité `show_year` est automatiquement appliqué aux deux nouveaux interrupteurs d'année, sauf si l'un d'eux a déjà été personnalisé. À partir de 0.1.6, utilisez les réglages séparés.
 

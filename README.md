@@ -6,22 +6,15 @@
 
 **Suivez les films, séries et morceaux en cours sur Plex, Jellyfin et Emby, directement dans Home Assistant.** Tracearr HA utilise les données de Tracearr pour alimenter des capteurs et deux cartes Lovelace personnalisables : une vue d’ensemble des lectures et une carte centrée sur une seule lecture.
 
-**Stable recommandée via HACS : [`v0.1.19`](https://github.com/Moosketair/home-assistant-tracearr/releases/tag/v0.1.19).** Voir [les nouveautés et les instructions de mise à jour](CHANGELOG.md#0119--2026-11-28).
+**Stable recommandée via HACS : [`v0.1.20`](https://github.com/Moosketair/home-assistant-tracearr/releases/tag/v0.1.20).** Voir [les nouveautés et les instructions de mise à jour](CHANGELOG.md#0120--version-stable--stable-release).
 
 [Voir les cartes](#aperçu-des-cartes) · [Installer](#installation-via-hacs) · [Configurer les cartes](docs/CONFIGURATION.md) · [Historique](CHANGELOG.md)
 
 ## Aperçu des cartes
 
-![Trois lectures Tracearr HA avec affiches et badges : lecture directe, transcodage et pause](docs/images/showcase/overview-cinema.webp)
+![Un film, une série en pause et un morceau transcodé avec une pochette carrée et un éclair entre FLAC et AAC](docs/images/showcase/overview-cinema-0120.webp)
 
-*Rendu de Tracearr HA v0.1.18, avec données fictives et le fond cinéma de la carte.*
-
-<details>
-<summary>Voir l’aperçu sombre standard</summary>
-
-![Les mêmes trois lectures Tracearr HA, sur un fond sombre uni](docs/images/showcase/overview-dark.webp)
-
-</details>
+*Rendu du module Tracearr HA v0.1.20 avec données fictives et fond cinéma.*
 
 | Carte | Usage |
 | --- | --- |
@@ -31,9 +24,9 @@
 <details>
 <summary>Voir la carte individuelle et le carrousel</summary>
 
-![Carte individuelle en style Technique : résolution, codecs, canaux et conteneur avant et après transcodage](docs/images/showcase/individual-dark.webp)
+![Lecture musicale individuelle en style Technique : FLAC vers AAC avec éclair horizontal et détails audio](docs/images/showcase/individual-dark-0120.webp)
 
-![Carrousel Tracearr HA : deux des trois lectures et flèches de navigation](docs/images/showcase/carousel.webp)
+![Carrousel Tracearr HA : un film et un morceau avec les flèches de navigation](docs/images/showcase/carousel-0120.webp)
 
 </details>
 
@@ -41,29 +34,23 @@
 
 - **Suivi en direct.** Les lectures se mettent à jour en temps réel lorsque le flux d’événements SSE est disponible. Sinon, une récupération périodique prend le relais ; si les données restent périmées, les cartes le signalent.
 - **Capteurs Home Assistant.** Nombre de flux, lectures directes ou transcodées, types de transcodage, débit estimé et disponibilité des serveurs. Testez les capteurs avant de les utiliser dans des automatismes critiques.
-- **Mise en page et affichage.** Taille pilotée par les réglages natifs de *Sections*, mode compact, fond cinéma flouté, couleurs par type de serveur, affiches, avatars, titres et épisodes. Affichez la progression, le temps restant ou une estimation de fin.
+- **Mise en page et affichage.** Taille pilotée par les réglages natifs de *Sections*, mode compact en YAML, fond cinéma flouté, couleurs par type de serveur, affiches, avatars et pochettes musicales carrées. Affichez la progression, le temps restant ou une estimation de fin pour les vidéos.
 - **Bandeau au choix.** Combinez statistiques Tracearr et entités Home Assistant, avec ordre, alignement et couleurs configurables. Filtrez l’affichage des débits à partir de vos [règles LAN/WAN](docs/CONFIGURATION.md#débits-locaux-et-distants).
 
-### Nouveautés de la version 0.1.19
+### Nouveautés de la version 0.1.20
 
-Les deux cartes affichent automatiquement les pistes Plex, Jellyfin et Emby via Tracearr, avec pochettes carrées, métadonnées musicales personnalisables, progression et pause. Les cinq styles de badges existants couvrent aussi l’audio et son transcodage. Les filtres **Films, Séries, Musique et Autres médias** s’ajoutent aux filtres existants sans changer les capteurs globaux. Cette version améliore aussi la continuité des lectures lors des changements de morceau et la réconciliation des mises à jour Tracearr.
+Le **nouvel éditeur graphique** regroupe l’essentiel sur l’accueil et répartit les détails en huit catégories. Personnalisez le carrousel et les badges via leurs engrenages ; réglez l’ordre, la visibilité et les couleurs sans écrire de YAML.
 
-[Réglages musicaux et filtres](docs/CONFIGURATION.md#types-de-médias-et-réglages-musicaux) · [Notes de la version 0.1.19](CHANGELOG.md#0119--2026-11-28)
-
-### Nouveautés de la version 0.1.18
-
-Les panneaux de lecture proposent cinq styles de badges techniques : **Classique** (rendu historique par défaut), **Premium** (fond teinté et bordure colorée), **Cinéma** (couleur pleine), **Minimaliste** (trait latéral) et **Technique** (précisions sur les formats). L’éditeur permet de prévisualiser le résultat, de choisir une disposition compacte ou séparée et de régler les couleurs, l’ordre et la visibilité des catégories. Selon les données disponibles, affichez la destination seule ou la comparaison source → destination.
+Les cinq styles — **Classique, Premium, Cinéma, Minimaliste et Technique** — peuvent harmoniser l’en-tête, les badges techniques et les indicateurs audio/vidéo, ensemble ou séparément. En comparaison source → destination, un **éclair horizontal** indique les transformations de transcodage confirmées. Les cartes existantes gardent leur apparence tant que vous n’activez pas ces réglages.
 
 <details>
 <summary>Comparer les cinq styles (thème sombre)</summary>
 
-![Styles Classique, Premium, Cinéma, Minimaliste et Technique sur la même lecture fictive](docs/images/showcase/badge-styles.webp)
+![Styles Classique, Premium, Cinéma, Minimaliste et Technique sur la même lecture fictive](docs/images/showcase/badge-styles-0120.webp)
 
 </details>
 
-Le temps restant reste visible à gauche pendant la pause et **En pause** s’affiche à droite. Les badges du bandeau peuvent avoir une couleur normale propre, distincte de leur couleur à zéro. Dans *Sections*, les cartes s’ajustent à leur contenu par défaut : un bandeau seul tient sur une ligne native si son contenu le permet. Les tailles explicitement enregistrées restent prioritaires.
-
-[Réglages des badges techniques](docs/CONFIGURATION.md#badges-techniques-des-panneaux-de-lecture) · [Notes de la version 0.1.18](CHANGELOG.md#0118--2026-11-27)
+[Guide du nouvel éditeur](docs/CONFIGURATION.md#nouvel-éditeur--0120) · [Réglages musicaux et filtres](docs/CONFIGURATION.md#types-de-médias-et-réglages-musicaux) · [Historique](CHANGELOG.md)
 
 ## Installation via HACS
 
@@ -103,7 +90,7 @@ Pour une mise à jour normale, conservez l’entrée et les cartes existantes. A
 
 - **Aucun capteur :** vérifiez l’adresse Tracearr, la clé API et **Paramètres → Système → Journaux**.
 - **Clé refusée sur une intégration existante :** utilisez la demande de réauthentification de Home Assistant pour remplacer la clé sans recréer l’entrée ni perdre ses entités ou réglages.
-- **Carte absente ou ancienne interface :** dans **Paramètres → Tableaux de bord → Ressources**, vérifiez l’unique module `/tracearr_ha/tracearr-card.js` avec `?v=` suivi de la version installée (par exemple `?v=0.1.19`). Redémarrez Home Assistant et rechargez le tableau de bord. En [mode YAML](docs/CONFIGURATION.md#ressource-lovelace-en-mode-yaml), vérifiez la déclaration manuelle.
+- **Carte absente ou ancienne interface :** dans **Paramètres → Tableaux de bord → Ressources**, vérifiez l’unique module `/tracearr_ha/tracearr-card.js` avec `?v=` suivi de la version installée (par exemple `?v=0.1.20`). Redémarrez Home Assistant et rechargez le tableau de bord. En [mode YAML](docs/CONFIGURATION.md#ressource-lovelace-en-mode-yaml), vérifiez la déclaration manuelle.
 - **Affiche absente :** vérifiez que Tracearr transmet une URL d’affiche et consultez les erreurs réseau ou les journaux. Sans affiche, le fond cinéma reste uni et sombre.
 - **Carrousel immobile :** vérifiez le nombre de flux visibles, les réglages de défilement automatique, les préférences d’animation et la pause au survol.
 

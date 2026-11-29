@@ -1,4 +1,10 @@
-# Visuels Tracearr HA — 6D.10
+# Visuels Tracearr HA
+
+## Version 0.1.20
+
+Les quatre WebP suffixés `-0120` sont capturés depuis le module distribué (`94a48daef642403a11fc86ce70fc9223124715f0c2f328782a084fa861f2475f`), avec le banc `recette/showcase_0120.py` : groupée cinéma (film, série en pause et musique), individuelle en style Technique, carrousel et cinq styles harmonisés sur une même piste. La surface Home Assistant et les lectures sont simulées ; les cartes, badges, pochettes et l’éclair sont rendus par le vrai module, sans prototype ni retouche. Illustrations d’origine et données fictives ; aucune requête externe. WebP qualité 93, sans EXIF/XMP.
+
+## Archives — 6D.10
 
 Le module JavaScript est celui du tag `v0.1.18` (`c257ce666f9ca5dcd16b5984f994e5e959861e42`). Les vrais composants de carte sont montés dans un banc de démonstration : données fictives, faux abonnement Home Assistant, surface `ha-card` simulée et palette appliquée par variables de thème. Aucune retouche du contenu des cartes. Les textes configurables et les badges techniques sont en anglais ; les textes fixes français de la stable (« En pause », « lectures ») restent tels quels.
 

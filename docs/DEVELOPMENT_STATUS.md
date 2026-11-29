@@ -1,6 +1,8 @@
-# État de reprise — stable v0.1.19
+# État de reprise — v0.1.20
 
-**6E.6.C — bêta 3.** Le mainteneur accepte les corrections ergonomiques de la bêta 2 hors dessin de l’engrenage. [Recette ciblée et audit](RECETTE_6E6C.md) de son remplacement, sans modification audio. OPUS et ATMOS restent à essayer personnellement avant toute promotion stable.
+**6E.7 — clôture de 6E.** Le mainteneur valide définitivement les trois bêtas, ainsi que ses essais personnels sur `244bb0d46008c7ca8a0270466f8a87194c3d7602` : engrenages du carrousel et des badges, OPUS, distinction ATMOS/codec. Aucun nouveau défaut signalé. [Recette et critères de publication](RECETTE_6E7.md) ; le tag `v0.1.20` et sa CI font foi. Les trois P1 sont clos depuis 6E.5.2. Réserves historiques conservées ; aucun nouveau lot ouvert.
+
+**6E.6.C — bêta 3.** [Recette ciblée et audit](RECETTE_6E6C.md) du nouvel engrenage, sans modification audio. Contre-audit ciblé favorable après mise à disposition des preuves. Les essais personnels audio ont ensuite été validés en 6E.7.
 
 **6E.6.B — bêta 2.** Ajustements de l’éditeur proposés après l’essai de la bêta 1 et séparation audio additive. Suivre [la recette ciblée](RECETTE_6E6B.md), [le contrat YAML](CONFIGURATION.md#format-codec-et-conteneur-audio-bêta-2) et le tag `v0.1.20-beta.2` avec sa validation CI. Aucune promotion de `main` ni de la stable.
 
@@ -119,6 +121,6 @@
 
 Aucune des six anomalies reprises n’a disparu indirectement. Les réserves 2A (durée du nettoyage, annulation d’un unload ordinaire, rétention temporaire par l’ancien Core) restent dans [RECETTE](RECETTE.md). Les réserves 2B, 2C et 3.2 restent tracées, sans réouverture des lots validés.
 
-**Suite :** arrêt après la publication et sa vérification en 6C.6.D. Les visuels musicaux et le lot 6E restent des travaux séparés, avec validation préalable du mainteneur.
+**Suite :** arrêt après la publication et sa vérification en 6E.7. Aucun nouveau lot n’est engagé ; toute suite requiert l’accord explicite du mainteneur.
 
 **Où intervenir si un lot est approuvé :** [ARCHITECTURE](ARCHITECTURE.md) pour le flux de données et les fichiers ; [DEVELOPMENT](DEVELOPMENT.md) pour reproduire la base de tests ; [CONFIGURATION](CONFIGURATION.md) pour les réglages publics ; [MAINTENANCE](MAINTENANCE.md) pour une éventuelle publication ultérieure. Avant toute suite, recontrôler `git status --short --branch`, le SHA et l’état distant en lecture seule : cet état est une photographie, pas une référence permanente au dernier upstream.

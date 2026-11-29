@@ -1,0 +1,11 @@
+# 6E.7 — promotion stable v0.1.20
+
+Le mainteneur valide ses essais personnels de `244bb0d46008c7ca8a0270466f8a87194c3d7602` : engrenages du carrousel et de Badges et ordre, OPUS, distinction ATMOS/codec. Aucun nouveau défaut signalé. Design, harmonisation, éclair et ergonomie validés. Les trois P1 sont confirmés corrigés depuis le contre-audit 6E.5.2 ; la revue audio 6E.6.B et le contre-audit visuel 6E.6.C ne sont pas rejoués.
+
+- **Gel fonctionnel :** parmi les fichiers distribués, seuls le manifeste, la chaîne de cache Lovelace et le bandeau JS changent. Contrôle octet à octet après substitution du numéro de version ; ni nouveau comportement ni dépendance.
+- **Mise à jour :** les tests de la ressource de stockage couvrent `0.1.19` et `0.1.20-beta.3`. Même identifiant de ressource, aucun doublon au second enregistrement et mode YAML inchangé. Aucun redémarrage de Core demandé pour ce gel.
+- **Captures publiques :** [quatre WebP](images/showcase/README.md) du module final sur données fictives. Contrôle visuel après compression, y compris à 760 px. Pas de capture de production ou de prototype.
+- **Réserves :** picker natif à froid sur Core 2025.6.0 (champ d’ID disponible), fausse alerte HA possible avec une clé littérale `__proto__` sans perte constatée, vignette d’en-tête générique. Les limites amont Tracearr et les réserves historiques [6C](DEVELOPMENT_STATUS.md) sont maintenues ; aucune amélioration future engagée.
+- **Revue indépendante `quality-medium` :** premier verdict FAIL, faute d’accès au workflow de publication et avec deux incohérences documentaires. Contre-audit ciblé après transmission des workflows exacts et correction du guide et de la consigne de reprise ; aucun changement du module testé.
+
+La préparation part de la bêta sur `release/v0.1.20`. La modification locale préexistante d’`AGENTS.md` reste hors index et hors publication. Le commit de release doit être exactement celui validé par la CI, puis intégré par avance rapide sur `main`. [Publish stable release](https://github.com/Moosketair/home-assistant-tracearr/actions/workflows/publish-release.yml) crée le tag et la release ; pas de seconde publication concurrente. Le ZIP d’intégration ne contient que `custom_components/tracearr_ha/`, `hacs.json` et `LICENSE`.
