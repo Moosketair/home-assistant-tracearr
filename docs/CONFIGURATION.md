@@ -60,13 +60,13 @@ En mode stockage, redémarrez Home Assistant après le remplacement de l’inté
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /tracearr_ha/tracearr-card.js?v=0.1.21-beta.1
+    - url: /tracearr_ha/tracearr-card.js?v=0.1.20
       type: module
 ```
 
 Sur les anciens Core qui n’ont pas `resource_mode`, utilisez le `mode: yaml` déjà en place plutôt que d’ajouter cette clé. Rechargez le dashboard après la mise à jour de la ressource ; ne recréez ni l’entrée Tracearr ni les cartes.
 
-Depuis `v0.1.19` ou `v0.1.20-beta.3`, remplacez l’ancien suffixe dans la même déclaration, sans ajouter de seconde ressource. En cas de retour à une version précédente, restaurez son suffixe (`?v=0.1.19` ou `?v=0.1.18`).
+Pour essayer `v0.1.21-beta.1`, remplacez le suffixe de cette même déclaration par `?v=0.1.21-beta.1`, sans ajouter de seconde ressource. Pour revenir à la stable `v0.1.20`, restaurez `?v=0.1.20`. Si vous installez une autre version précédente, utilisez son propre suffixe (`?v=0.1.19` ou `?v=0.1.18`, par exemple).
 
 ### Réglages du carrousel et de la présentation
 
@@ -101,7 +101,9 @@ L'animation automatique se suspend lorsque la page est masquée ou que le naviga
 
 > Réglages inclus dans `v0.1.19`, non disponibles dans `v0.1.18`.
 
-Les deux cartes reconnaissent automatiquement les pistes remontées par Tracearr (Plex, Jellyfin et Emby), sans option d’activation. Pour les URL musicales compatibles, l’intégration demande une pochette 360 × 360 à Tracearr ; une version ancienne qui refuse cette taille conserve le portrait d’origine. Une pochette carrée reçue est affichée entière ; une source non carrée est recadrée au centre et une pochette manquante est remplacée. Si l’image source a déjà perdu ses bords, la carte ne peut pas les restaurer. La progression, le restant et la pause sont affichés sans estimation de fin pour la musique. La profondeur de bits et les propriétés Hi‑Res ou lossless ne sont pas déduites.
+Les deux cartes reconnaissent automatiquement les pistes remontées par Tracearr (Plex, Jellyfin et Emby), sans option d’activation. Une pochette carrée reçue est affichée entière ; une source non carrée est recadrée au centre et une pochette manquante est remplacée. Si l’image source a déjà perdu ses bords, la carte ne peut pas les restaurer. La progression, le restant et la pause sont affichés sans estimation de fin pour la musique. La profondeur de bits et les propriétés Hi‑Res ou lossless ne sont pas déduites.
+
+**Nouveauté de `v0.1.21-beta.1` (non disponible en `v0.1.20`) :** pour les URL musicales compatibles, l’intégration demande une pochette 360 × 360 à Tracearr. Si une ancienne version refuse cette taille, elle redemande automatiquement le portrait d’origine.
 
 Dans **Accueil → Types de médias**, cochez les catégories à afficher. Les films (`movie`), séries (`episode`) et pistes (`track`) sont classés d’après le type public de Tracearr. **Autres médias** regroupe notamment le direct (`live`), les photos (`photo`), les bandes-annonces (`trailer`), les types inconnus ou futurs, et les sessions dont le type manque.
 
