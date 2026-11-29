@@ -1,4 +1,4 @@
-/* Tracearr HA Lovelace cards 0.1.20 - no external frontend dependencies. */
+/* Tracearr HA Lovelace cards 0.1.21-beta.1 - no external frontend dependencies. */
 (() => {
   "use strict";
   if (customElements.get("tracearr-streams-card")) return;

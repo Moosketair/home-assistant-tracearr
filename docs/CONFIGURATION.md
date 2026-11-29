@@ -60,7 +60,7 @@ En mode stockage, redémarrez Home Assistant après le remplacement de l’inté
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /tracearr_ha/tracearr-card.js?v=0.1.20
+    - url: /tracearr_ha/tracearr-card.js?v=0.1.21-beta.1
       type: module
 ```
 

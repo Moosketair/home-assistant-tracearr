@@ -2,10 +2,21 @@
 
 Les changements sont classés par version publique. Les préversions et les anciennes notes restent consultables ci-dessous. Les [GitHub Releases](https://github.com/Moosketair/home-assistant-tracearr/releases) permettent de télécharger une version précise.
 
-## Non publié / Unreleased
+## 0.1.21-beta.1 — Préversion de test / Testing pre-release
 
-- **Pochettes musicales :** les cartes demandent automatiquement le format 360 × 360 pour les références musicales compatibles. Les anciennes versions de Tracearr qui le refusent conservent le portrait ; aucun réglage ne change.
-- **Music artwork:** the cards automatically request 360 × 360 for compatible music artwork. Older Tracearr versions that reject the square request keep the portrait; no settings change.
+**La stable recommandée reste `v0.1.20`.** Pour les pistes compatibles, les cartes récupèrent la véritable pochette carrée (360 × 360) au lieu du portrait recadré. Comme l’a indiqué le mainteneur de Tracearr, cette taille est déjà prise en charge par son proxy : les requêtes carrées versionnées sont acceptées à partir de Tracearr **2.9.0**, d’après l’historique du code et les versions vérifiées. Si une ancienne version refuse la taille carrée, le portrait d’origine est demandé automatiquement. Aucun réglage n’est nécessaire ; les affiches des films et séries restent inchangées.
+
+**Vérification :** le code du proxy a été exécuté localement sur Tracearr 2.8.3, 2.9.0, 3.2.1 et 3.3.0, avec des serveurs médias simulés. Les détails sur les quatre bords de la pochette sont conservés avec le format carré. Aucun serveur Tracearr complet ni environnement de production n’a été testé.
+
+**HACS :** dans **HACS → Tracearr HA → ⋮ → Retélécharger**, affichez les préversions si nécessaire et sélectionnez **`v0.1.21-beta.1`**. Redémarrez Home Assistant et rechargez le tableau de bord. En YAML manuel, utilisez `/tracearr_ha/tracearr-card.js?v=0.1.21-beta.1` dans l’unique déclaration. Pour revenir à la stable, choisissez `v0.1.20` dans le même menu et restaurez `?v=0.1.20` en YAML.
+
+---
+
+**`v0.1.20` remains the recommended stable release.** For compatible music tracks, the cards fetch the actual square cover (360 × 360) rather than a cropped portrait. As the Tracearr maintainer pointed out, the proxy already supports this size: versioned square requests are accepted starting with Tracearr **2.9.0**, based on source history and the versions checked. If an older release rejects the square size, the original portrait is fetched automatically. No settings are needed; movie and TV posters are unchanged.
+
+**Verification:** the proxy code was run locally from Tracearr 2.8.3, 2.9.0, 3.2.1 and 3.3.0, using simulated media servers. All four edge markers on the test cover were preserved in the square image. No full Tracearr server or production environment was tested.
+
+**HACS:** open **HACS → Tracearr HA → ⋮ → Redownload**, show pre-releases if needed, and choose **`v0.1.21-beta.1`**. Restart Home Assistant and refresh the dashboard. With manual YAML resources, use `/tracearr_ha/tracearr-card.js?v=0.1.21-beta.1` in the single declaration. To roll back, select `v0.1.20` in the same menu and restore `?v=0.1.20` in YAML.
 
 ## 0.1.20 — Version stable / Stable release
 

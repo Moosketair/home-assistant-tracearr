@@ -1,6 +1,8 @@
 # État de reprise — v0.1.20
 
-**6F — pochettes musicales carrées, candidat local.** Branche `feature/6f-square-music-artwork` depuis `main` et `v0.1.20` (`94815fa726245f3705ad78061cd5187fdd57c561`). [Contrat Tracearr, preuve sur les pixels, tests et limites](RECETTE_6F.md). Aucun changement de version ou de publication ; validation du mainteneur requise avant toute suite.
+**6F.2 — préversion `v0.1.21-beta.1` autorisée.** Le mainteneur valide le candidat audité `ab321cfa9938c681a3e2b0862d7bf8c5411f1569` et autorise la bêta depuis `feature/6f-square-music-artwork` pour ses essais HACS. Seuls le versionnement, le test de mise à jour de la ressource et la documentation changent. [Notes bilingues](../CHANGELOG.md#0121-beta1--préversion-de-test--testing-pre-release) ; le tag et sa CI font foi. `main` et la stable `v0.1.20` restent inchangés ; aucune promotion stable n’est autorisée.
+
+**6F — pochettes musicales carrées, candidat validé.** Branche `feature/6f-square-music-artwork` depuis `main` et `v0.1.20` (`94815fa726245f3705ad78061cd5187fdd57c561`). [Contrat Tracearr, preuve sur les pixels, tests et limites](RECETTE_6F.md) ; audit `quality-medium` **PASS** après un cycle.
 
 **6E.7 — clôture de 6E.** Le mainteneur valide définitivement les trois bêtas, ainsi que ses essais personnels sur `244bb0d46008c7ca8a0270466f8a87194c3d7602` : engrenages du carrousel et des badges, OPUS, distinction ATMOS/codec. Aucun nouveau défaut signalé. [Recette et critères de publication](RECETTE_6E7.md) ; le tag `v0.1.20` et sa CI font foi. Les trois P1 sont clos depuis 6E.5.2. Réserves historiques conservées ; aucun nouveau lot ouvert.
 
@@ -123,6 +125,6 @@
 
 Aucune des six anomalies reprises n’a disparu indirectement. Les réserves 2A (durée du nettoyage, annulation d’un unload ordinaire, rétention temporaire par l’ancien Core) restent dans [RECETTE](RECETTE.md). Les réserves 2B, 2C et 3.2 restent tracées, sans réouverture des lots validés.
 
-**Suite :** arrêt après la livraison locale de 6F, en attente de validation. Toute suite requiert l’accord explicite du mainteneur.
+**Suite :** arrêt après vérification de la préversion 6F.2 ; essais personnels du mainteneur attendus. Toute suite requiert son accord explicite.
 
 **Où intervenir si un lot est approuvé :** [ARCHITECTURE](ARCHITECTURE.md) pour le flux de données et les fichiers ; [DEVELOPMENT](DEVELOPMENT.md) pour reproduire la base de tests ; [CONFIGURATION](CONFIGURATION.md) pour les réglages publics ; [MAINTENANCE](MAINTENANCE.md) pour une éventuelle publication ultérieure. Avant toute suite, recontrôler `git status --short --branch`, le SHA et l’état distant en lecture seule : cet état est une photographie, pas une référence permanente au dernier upstream.
